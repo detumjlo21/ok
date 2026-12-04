@@ -344,8 +344,6 @@ function passiveGuide() {
       <dt>Tương lai đơn · will be + V3</dt><dd lang="en">They will deliver the books tomorrow. → The books will be delivered tomorrow.</dd>
       <dt>Động từ khuyết thiếu · can/should/must + be + V3</dt><dd lang="en">We can reuse these jars. → These jars can be reused.</dd>
     </dl>
-    <p><strong>Tự luyện:</strong> Đổi câu <span lang="en">The school should invite all students.</span> sang câu bị động.</p>
-    <details><summary>Xem đáp án</summary><p lang="en">All students should be invited.</p></details>
   </section>`;
 }
 
