@@ -8,6 +8,7 @@ import { lessons as supplementalLessons } from './lessons';
 import { globalSuccess10 } from './global-success-10';
 import { grammarQuestions } from './grammar';
 import { normalizeAnswer, practiceGames, speakEnglish } from './practice-games';
+import { extraExamples, passivePatterns } from './grammar-examples';
 import { tenseLessons } from './tense-lessons';
 import { extraVocabulary, vocabularyDetails } from './vocabulary-details';
 import './style.css';
@@ -175,6 +176,28 @@ const pathTopics=[lessons.at(-1),...tenseLessons];
 const pathStepKeys=pathTopics.flatMap(item=>pathSteps.map((_,step)=>item.id+':'+step));
 const pathStorageKey='nth-grammar-path';
 let studyStep=null;
+let studyExamples=[];
+let passiveExampleSet=0;
+
+function nextExampleSet(topic,count) {
+  const key='nth-example-set:'+topic;
+  const previous=Number(localStorage.getItem(key) ?? -1);
+  const next=Number.isInteger(previous) && previous>=0 ? (previous+1)%count : 0;
+  localStorage.setItem(key,String(next));
+  return next;
+}
+
+function openStudyLesson(step) {
+  studyStep=step;
+  if (step!==0) {
+    const sets=[lesson.items.map(([,meaning,sentence])=>[sentence,meaning]),...extraExamples[lesson.id]];
+    studyExamples=sets[nextExampleSet(lesson.id,sets.length)];
+  }
+  if (step!==1 && lesson.id==='passive') {
+    passiveExampleSet=nextExampleSet('passive-theory',passivePatterns[0].length-1);
+  }
+  navigate('lesson');
+}
 
 function pathCompletion() {
   try {
@@ -193,10 +216,7 @@ function openPathStep(index, step) {
   lesson=lessons[index];
   const activity=pathSteps[step];
   if (activity.mode) start(activity.mode,step);
-  else {
-    studyStep=step;
-    navigate('lesson');
-  }
+  else openStudyLesson(step);
 }
 
 function tensePath(completed) {
@@ -337,12 +357,7 @@ function passiveGuide() {
       <li>Thêm <strong><span lang="en">by</span> + người hoặc vật thực hiện</strong> khi thông tin đó quan trọng.</li>
     </ol>
     <dl>
-      <dt>Hiện tại đơn · am/is/are + V3</dt><dd lang="en">Volunteers collect paper on Fridays. → Paper is collected on Fridays.</dd>
-      <dt>Quá khứ đơn · was/were + V3</dt><dd lang="en">Workers built the bridge in 2010. → The bridge was built in 2010.</dd>
-      <dt>Hiện tại tiếp diễn · am/is/are being + V3</dt><dd lang="en">The team is sorting the paper. → The paper is being sorted.</dd>
-      <dt>Hiện tại hoàn thành · have/has been + V3</dt><dd lang="en">The students have planted three trees. → Three trees have been planted.</dd>
-      <dt>Tương lai đơn · will be + V3</dt><dd lang="en">They will deliver the books tomorrow. → The books will be delivered tomorrow.</dd>
-      <dt>Động từ khuyết thiếu · can/should/must + be + V3</dt><dd lang="en">We can reuse these jars. → These jars can be reused.</dd>
+      ${passivePatterns.map(([label,...examples])=>`<dt>${escapeHTML(label)}</dt><dd lang="en">${escapeHTML(examples[passiveExampleSet])}</dd>`).join('')}
     </dl>
   </section>`;
 }
@@ -450,9 +465,9 @@ function content() {
       <h2>Công thức</h2><dl>${['Khẳng định','Phủ định','Câu hỏi'].map((label,index)=>`<div><dt>${label}</dt><dd lang="en">${lesson.forms[index]}</dd></div>`).join('')}</dl>
       <p class="tense-tip">${lesson.tip}</p>
     </article>`:passiveGuide()) : ''}
-    ${studyStep!==0 ? `<section><div class="section-heading"><h2>Ví dụ</h2></div><div class="words">${lesson.items.map(([en,vi,example],index)=>`<article>
+    ${studyStep!==0 ? `<section><div class="section-heading"><h2>Ví dụ</h2></div><div class="words">${studyExamples.map(([example,meaning],index)=>`<article>
       <button class="icon-btn" data-speak="${index}" aria-label="Nghe ví dụ ${index+1}">${icon('volume-2')}</button>
-      <div><strong lang="en">${escapeHTML(example)}</strong><small>${escapeHTML(vi)}</small></div>
+      <div><strong lang="en">${escapeHTML(example)}</strong><small>${escapeHTML(meaning)}</small></div>
     </article>`).join('')}</div></section>` : ''}
     <p id="speech-status" role="status"></p>
     <div class="actions">${studyStep===null?`<button class="primary" data-start="quiz">Làm bài kiểm tra ${icon('arrow-right')}</button>`:
@@ -768,7 +783,7 @@ app.addEventListener('click',async event=>{
     (document.querySelector(saveControl) ?? document.querySelector('[data-word-save], [data-vocab-view][aria-pressed="true"]'))?.focus();
     document.querySelector('#vocab-status').textContent=wasSaved?'Đã bỏ lưu từ.':'Đã thêm từ vào sổ tay.';
   }
-  if ('lesson' in d) { lesson=lessons[d.lesson]; studyStep=null; navigate('lesson'); }
+  if ('lesson' in d) { lesson=lessons[d.lesson]; openStudyLesson(null); }
   if ('pathLesson' in d) openPathStep(Number(d.pathLesson),Number(d.pathStep));
   if ('studyFinish' in d) {
     completePathStep(studyStep);
@@ -779,7 +794,7 @@ app.addEventListener('click',async event=>{
   if (d.start) start(d.start,page==='result'?game.pathStep:null);
   if ('review' in d) startReview();
   if ('retry' in d) startReview(game.responses.filter(response=>!response.correct).map(response=>response.question));
-  if ('speak' in d) speakEnglish(lesson.items[d.speak][2],()=>{
+  if ('speak' in d) speakEnglish(studyExamples[d.speak][0],()=>{
     const status=document.querySelector('#speech-status');
     if (status) status.textContent='Chưa phát được âm thanh trên trình duyệt này.';
   });
