@@ -148,16 +148,16 @@ function renderExam() {
     </article>`;
 }
 
-function studyProgress() {
-  const completed=new Set(attempts.filter(attempt=>attempt.mode==='quiz').map(attempt=>attempt.lesson_id));
-  const total=lessons.length;
-  const done=lessons.filter(item=>completed.has(item.id)).length;
-  const percent=Math.round(done/total*100);
+function studyProgress(completed) {
+  const total=pathStepKeys.length;
+  const done=pathStepKeys.filter(key=>completed.has(key)).length;
+  const percent=done*100/total;
+  const label=percent.toLocaleString('vi-VN',{maximumFractionDigits:1})+'%';
   return `<div class="banner-progress">
-    <div class="progress-frame" role="progressbar" aria-label="Tiến độ học" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${percent}%, ${done} trên ${total} chủ đề đã làm bài kiểm tra" style="--completion:${percent}%">
+    <div class="progress-frame" role="progressbar" aria-label="Tiến độ học" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${label}, ${done} trên ${total} bước đã hoàn thành" style="--completion:${percent}%">
       <div class="progress-track" aria-hidden="true">
         <span class="progress-stars">✦</span><span class="progress-fill"></span>
-        <span class="progress-percent">${percent}%</span><span class="progress-percent progress-percent-light">${percent}%</span>
+        <span class="progress-percent">${label}</span><span class="progress-percent progress-percent-light">${label}</span>
       </div>
     </div>
   </div>`;
@@ -171,6 +171,7 @@ const pathSteps=[
   {title:'Kiểm tra', icon:'trophy', mode:'quiz'}
 ];
 const pathTopics=[lessons.at(-1),...tenseLessons];
+const pathStepKeys=pathTopics.flatMap(item=>pathSteps.map((_,step)=>item.id+':'+step));
 const pathStorageKey='nth-grammar-path';
 let studyStep=null;
 
@@ -197,9 +198,8 @@ function openPathStep(index, step) {
   }
 }
 
-function tensePath() {
-  const completed=pathCompletion();
-  const next=pathTopics.flatMap(item=>pathSteps.map((_,step)=>item.id+':'+step)).find(key=>!completed.has(key));
+function tensePath(completed) {
+  const next=pathStepKeys.find(key=>!completed.has(key));
   const reviewDone=attempts.some(attempt=>attempt.lesson_id===tenseReviewId);
   return `<section class="grammar-path" aria-label="Bài học ngữ pháp">
     <div class="path-topics">${pathTopics.map((item,number)=>`<section class="path-topic" aria-labelledby="path-title-${number}">
@@ -414,9 +414,12 @@ async function selectReaderWord(word) {
 }
 
 function content() {
-  if (page==='home') return `<div class="lesson-heading">
+  if (page==='home') {
+    const completed=pathCompletion();
+    return `<div class="lesson-heading">
     <img class="rabbit-mascot" src="/rabbit-nth.webp" width="800" height="600" fetchpriority="high" alt="Chú thỏ đeo kính đọc sách, bên cạnh bong bóng chữ nth">
-  </div>${studyProgress()}${tensePath()}`;
+  </div>${studyProgress(completed)}${tensePath(completed)}`;
+  }
   if (page==='exam' || page==='exam-practice') return renderExam();
   if (page==='reader') return renderReader();
   if (page==='irregular') return irregularLesson();
