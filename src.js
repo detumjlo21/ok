@@ -261,7 +261,7 @@ function modeCards() {
     </button>`).join('')}</div>`;
 }
 function render() {
-  const active = {lesson:'home',irregular:'home',exam:'home','exam-practice':'home',game:game?.mode==='review'||game?.pathStep!=null?'home':'games',result:game?.mode==='review'||game?.pathStep!=null?'home':'games',pick:'games'}[page] || page;
+  const active = {'vocabulary-practice':'vocabulary',lesson:'home',irregular:'home',exam:'home','exam-practice':'home',game:game?.mode==='review'||game?.pathStep!=null?'home':'games',result:game?.mode==='review'||game?.pathStep!=null?'home':'games',pick:'games'}[page] || page;
   app.innerHTML = `<header class="topbar"><div class="topbar-inner">
     <button class="brand" data-page="home"><span>${icon('book-open')}</span><strong>${siteName}</strong></button>
     <nav aria-label="Điều hướng chính">${nav.map(([id,i,label])=>`<button class="${active===id?'active':''}" ${active===id?'aria-current="page"':''} data-page="${id}">${icon(i)}<span>${label}</span></button>`).join('')}</nav>
@@ -273,6 +273,107 @@ function vocabularyCards() {
   return vocabularySource==='saved'
     ? wordBank.filter(word=>saved.has(word.key))
     : wordBank.filter(word=>word.lesson.id===vocabularySource);
+}
+
+const vocabularyMistakesKey='nth-vocabulary-mistakes';
+let vocabularyPractice;
+
+function readVocabularyMistakes() {
+  try {
+    const stored=JSON.parse(localStorage.getItem(vocabularyMistakesKey) || '[]');
+    return new Map(stored);
+  } catch { return new Map(); }
+}
+
+function startVocabularyPractice(reviewOnly) {
+  const words=vocabularyCards();
+  const mistakes=readVocabularyMistakes();
+  const targets=reviewOnly ? words.filter(word=>mistakes.has(word.key)) : words;
+  const queue=shuffle(targets).slice(0,5).map(word=>({
+    word, reverse:mistakes.get(word.key)===true
+  }));
+  if (!queue.length) return;
+  vocabularyPractice={words,queue,retries:[],total:queue.length,mastered:0,review:reviewOnly};
+  prepareVocabularyQuestion();
+  navigate('vocabulary-practice');
+  document.querySelector('[data-vocab-question]').focus();
+}
+
+function prepareVocabularyQuestion() {
+  const practice=vocabularyPractice;
+  practice.selected=null;
+  const {word,reverse}=practice.queue[0];
+  const field=reverse?'en':'vi';
+  const seen=new Set([normalizeAnswer(word[field])]);
+  const candidates=[...shuffle(practice.words),...shuffle(wordBank)];
+  const options=candidates.filter(candidate=>{
+    const answer=normalizeAnswer(candidate[field]);
+    if (seen.has(answer) || normalizeAnswer(candidate.en)===normalizeAnswer(word.en) ||
+        normalizeAnswer(candidate.vi)===normalizeAnswer(word.vi)) return false;
+    seen.add(answer);
+    return true;
+  }).slice(0,3).map(candidate=>candidate[field]);
+  practice.options=shuffle([word[field],...options]);
+  practice.correct=practice.options.indexOf(word[field]);
+}
+
+function answerVocabularyQuestion(choice) {
+  const practice=vocabularyPractice;
+  if (practice.selected!==null) return;
+  practice.selected=choice;
+  const {word,reverse}=practice.queue[0];
+  const mistakes=readVocabularyMistakes();
+  if (choice===practice.correct) {
+    practice.mastered++;
+    mistakes.delete(word.key);
+  } else {
+    const retry={word,reverse:!reverse};
+    practice.retries.push(retry);
+    mistakes.set(word.key,retry.reverse);
+  }
+  localStorage.setItem(vocabularyMistakesKey,JSON.stringify([...mistakes]));
+  render();
+  document.querySelector('[data-vocab-next]').focus();
+}
+
+function advanceVocabularyQuestion() {
+  const practice=vocabularyPractice;
+  practice.queue.shift();
+  if (!practice.queue.length && practice.retries.length) {
+    practice.queue=shuffle(practice.retries);
+    practice.retries=[];
+    practice.review=true;
+  }
+  if (practice.queue.length) prepareVocabularyQuestion();
+  render();
+  document.querySelector('[data-vocab-question]').focus();
+}
+
+function renderVocabularyPractice() {
+  const practice=vocabularyPractice;
+  const back=`<button class="text-btn back" data-page="vocabulary">${icon('arrow-left')} Từ vựng</button>`;
+  if (!practice.queue.length) return `${back}<article class="panel result">
+    <h1 data-vocab-question tabindex="-1">Hoàn thành lượt luyện</h1>
+    <p>Bạn đã trả lời đúng ${practice.total}/${practice.total} từ trong lượt này.</p>
+    <div class="actions"><button class="primary" data-vocab-practice="unit">Luyện lượt mới</button></div>
+  </article>`;
+  const {word,reverse}=practice.queue[0];
+  const {selected,correct,options}=practice;
+  const wrong=selected!==null && selected!==correct;
+  return `${back}<div class="intro"><h1>${practice.review?'Ôn lại từ sai':'Luyện từ vựng'}</h1></div>
+    <article class="panel game-panel">
+      <div class="game-meta"><span>Đã trả lời đúng ${practice.mastered}/${practice.total} từ</span></div>
+      <p class="prompt">${reverse?'Chọn từ tiếng Anh phù hợp với nghĩa sau.':'Chọn nghĩa tiếng Việt của từ sau.'}</p>
+      <h2 data-vocab-question tabindex="-1" lang="${reverse?'vi':'en'}">${escapeHTML(word[reverse?'vi':'en'])}</h2>
+      <div class="answers">${options.map((text,index)=>renderAnswer(text,index,index,correct,selected,'data-vocab-answer')).join('')}</div>
+      ${selected!==null?`<div class="quiz-feedback with-reason" role="status">
+        <p><strong>${wrong?'× Chưa đúng':'✓ Chính xác'}</strong></p>
+        <p><strong lang="en">${escapeHTML(word.en)}</strong> · ${escapeHTML(word.vi)}</p>
+        <p lang="en">${escapeHTML(word.example)}</p>
+        ${wrong?'<p>Từ này sẽ xuất hiện lại với dạng câu hỏi khác.</p>':''}
+      </div>
+      <button class="primary" data-vocab-next>${practice.queue.length>1?'Câu tiếp theo':practice.retries.length?'Ôn lại câu sai':'Xem kết quả'}</button>`:''}
+    </article>`;
 }
 
 function openFlashcards(source) {
@@ -332,9 +433,13 @@ function renderVocabulary() {
         ${savedWords.length?`<option value="saved" ${vocabularySource==='saved'?'selected':''}>Từ đã lưu</option>`:''}
       </select>
     </div>`;
+  const mistakes=readVocabularyMistakes();
+  const marked=cards.filter(word=>mistakes.has(word.key)).length;
   if (list) return `${heading}${controls}
     <div class="vocab-controls"><strong>${cards.length} từ và cụm từ</strong>
-      <button class="primary" data-vocab-study>Ôn bằng flashcard ${icon('arrow-right')}</button></div>
+      <button class="outline" data-vocab-study>Ôn bằng flashcard ${icon('arrow-right')}</button>
+      <button class="primary" data-vocab-practice="unit">Luyện từ vựng</button>
+      ${marked?`<button class="outline" data-vocab-practice="mistakes">Ôn từ đã sai (${marked})</button>`:''}</div>
     ${renderWordList(cards,saved)}${status}`;
   return `${heading}${controls}
     ${word?`<div class="flashcard-deck">
@@ -486,6 +591,7 @@ function content() {
     <div class="actions">${studyStep===null?`<button class="primary" data-start="quiz">Làm bài kiểm tra ${icon('arrow-right')}</button>`:
       `<button class="primary" data-study-finish>${studyStep===0?'Đã đọc · Xem ví dụ':'Đã học · Luyện nhanh'} ${icon('arrow-right')}</button>`}</div>`;
   if (page==='vocabulary') return renderVocabulary();
+  if (page==='vocabulary-practice') return renderVocabularyPractice();
   if (page==='game') return renderGame();
   if (page==='result') return renderResult();
   return `<article class="panel auth"><h1>${session?'Tài khoản':authMode==='signup'?'Tạo tài khoản':'Đăng nhập'}</h1>
@@ -749,6 +855,9 @@ app.addEventListener('click',async event=>{
     }
     navigate('vocabulary');
   } else if (d.page) navigate(d.page);
+  if (d.vocabPractice) startVocabularyPractice(d.vocabPractice==='mistakes');
+  if ('vocabAnswer' in d) answerVocabularyQuestion(Number(d.vocabAnswer));
+  if ('vocabNext' in d) advanceVocabularyQuestion();
   if (d.vocabView) {
     vocabularyView=d.vocabView;
     if (vocabularySource==='saved' && vocabularyCards().length===0) {
