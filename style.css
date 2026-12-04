@@ -129,3 +129,17 @@ main{max-width:1000px;margin:auto;padding:32px 34px 55px}h1,h2,h3,p{margin:0}p{l
 .supplemental summary{cursor:pointer;color:var(--accent)}
 .supplemental button{display:block;margin-top:8px}
 @media(max-width:380px){.unit-heading{flex-wrap:wrap}}
+
+.unit-study>p{margin-bottom:14px}
+.study-section{border:1px solid var(--border);border-radius:12px;background:#fff;margin:9px 0}
+.study-section>summary{display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer;list-style:none}
+.study-section>summary::after{content:'+';color:var(--accent);font-size:20px;margin-left:auto}
+.study-section[open]>summary::after{content:'−'}
+.study-number{display:grid;place-items:center;min-width:32px;height:32px;border-radius:8px;background:#fbe3ee;color:var(--accent);font-weight:700}
+.study-body{padding:2px 14px 14px}
+.study-body p,.study-body blockquote{margin:8px 0}
+.study-body blockquote{border-left:3px solid #e6bad1;padding:6px 10px}
+.study-answer summary{cursor:pointer;color:var(--accent);font-weight:700}
+.study-answer{margin-bottom:12px}
+.study-check{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--accent);font-weight:600}
+.study-check input{accent-color:#963e68}

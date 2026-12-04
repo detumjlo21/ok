@@ -4,6 +4,7 @@ import { lessons as supplementalLessons } from './lessons';
 import { globalSuccess10 } from './global-success-10';
 import { grammarQuestions } from './grammar';
 import { normalizeAnswer, practiceGames, speakEnglish } from './practice-games';
+import { renderUnitStudy, unitAudio, unitStudyCount, updateUnitStudy } from './unit-study';
 import './style.css';
 
 const allLessons = [...globalSuccess10, ...supplementalLessons];
@@ -87,7 +88,7 @@ function textbookPath() {
           <div class="unit-heading"><div><small>Unit ${item.unit}</small><h4 lang="en">${item.title}</h4><p>${item.translation} · ${item.target}</p></div>
             ${item===nextUnit?'<span class="unit-next">Nên học tiếp</span>':''}</div>
           <ol class="unit-steps">
-            <li><button data-lesson="${index}"><span class="unit-node">${icon('book-open')}</span><span>Học</span></button></li>
+            <li><button data-lesson="${index}"><span class="unit-node">${icon('book-open')}</span><span>Học · ${unitStudyCount(item)}/8</span></button></li>
             <li><button data-unit-games="${index}"><span class="unit-node ${practised?'completed':''}">${icon(practised?'check':'gamepad-2')}</span><span>Chơi${practised?' · Đã luyện':''}</span></button></li>
             <li><button data-unit-quiz="${index}"><span class="unit-node ${checked?'completed':''}">${icon(checked?'check':'clipboard-check')}</span><span>Kiểm tra${checked?' · Đã làm':''}</span></button></li>
           </ol>
@@ -168,9 +169,16 @@ function content({streak,xp,done}) {
   if (page==='unit-games') return `<button class="text-btn back" data-page="home">${icon('arrow-left')} Lộ trình</button><div class="intro"><h1>Trò chơi · Unit ${lesson.unit}</h1><p>${lesson.title}</p></div>${modeCards(true)}`;
   if (page==='games') return `<div class="page-heading"><h1>Trò chơi</h1></div>${modeCards()}`;
   if (page==='pick') return `<button class="text-btn back" data-page="games">${icon('arrow-left')} Trò chơi</button><div class="page-heading"><h1>${modes[game.mode]}</h1>${gradePicker()}</div>${lessonCards(true)}`;
-  if (page==='lesson') return `<button class="text-btn back" data-page="home">${icon('arrow-left')} Lớp ${grade}</button><div class="intro"><h1>${lesson.unit?'Unit '+lesson.unit+' · ':''}${lesson.title}</h1>${lesson.target?`<p><strong>${lesson.target}</strong></p>`:''}<p>${lesson.description}</p></div>
-  <div class="words">${lesson.items.map(([en,vi,example],i)=>`<article><button class="icon-btn" data-speak="${i}" aria-label="Nghe ${escapeHTML(en)}">${icon('volume-2')}</button><div><strong lang="en">${en}</strong><small>${vi}</small></div><p lang="en">${example}</p></article>`).join('')}</div>
-  <p id="speech-status" role="status"></p><div class="actions"><button class="primary" data-start="quiz">Làm bài kiểm tra ${icon('arrow-right')}</button>${Object.entries(practiceGames).map(([mode,item])=>`<button class="outline" data-start="${mode}">${icon(item.icon)} ${item.title}</button>`).join('')}</div>`;
+  if (page==='lesson') {
+    const vocabulary = `<div class="words">${lesson.items.map(([en,vi,example],i)=>`<article><button class="icon-btn" data-speak="${i}" aria-label="Nghe ${escapeHTML(en)}">${icon('volume-2')}</button><div><strong lang="en">${en}</strong><small>${vi}</small></div><p lang="en">${example}</p></article>`).join('')}</div>`;
+    return `<button class="text-btn back" data-page="home">${icon('arrow-left')} Lớp ${grade}</button>
+    <div class="intro"><h1>${lesson.unit?'Unit '+lesson.unit+' · ':''}${lesson.title}</h1>${lesson.unit?
+      `<p>${lesson.translation}</p>`:`<p>${lesson.description}</p>`}</div>
+    ${lesson.unit?renderUnitStudy(lesson,vocabulary):vocabulary}
+    <p id="speech-status" role="status"></p>
+    <div class="actions">${lesson.unit?'':`<button class="primary" data-start="quiz">Làm bài kiểm tra ${icon('arrow-right')}</button>`}
+    ${Object.entries(practiceGames).map(([mode,item])=>`<button class="outline" data-start="${mode}">${icon(item.icon)} ${item.title}</button>`).join('')}</div>`;
+  }
   if (page==='game') return renderGame();
   if (page==='result') return renderResult();
   if (page==='progress') return `<div class="intro"><h1>Tiến độ</h1><p>${session?'Kết quả được lưu vào tài khoản của bạn.':'Bạn đang học thử. Kết quả được lưu trên trình duyệt này.'}</p></div>${metrics}
@@ -370,6 +378,11 @@ async function finish(expired=false) {
   }
 }
 app.addEventListener('change', event=>{
+  if (event.target.matches('[data-study-step]')) {
+    updateUnitStudy(lesson,Number(event.target.dataset.studyStep),event.target.checked);
+    document.querySelector('#study-count').textContent=unitStudyCount(lesson)+'/8 chặng';
+    return;
+  }
   if (event.target.id!=='grade') return;
   const selected=Number(event.target.value);
   if (!grades.includes(selected)) return;
@@ -398,6 +411,10 @@ app.addEventListener('click',async event=>{
   if ('unitQuiz' in d) { lesson=lessons[d.unitQuiz]; start('quiz'); }
   if ('review' in d) startReview(textbookReviews.find(review=>review.id===d.review));
   if ('retry' in d) startReview(game.review,game.responses.filter(response=>!response.correct).map(response=>response.question));
+  if (d.unitAudio) speakEnglish(unitAudio(lesson,d.unitAudio),()=>{
+    const status=button.closest('.study-body')?.querySelector('[data-audio-status]');
+    if (status) status.textContent='Chưa phát được âm thanh trên trình duyệt này.';
+  });
   if ('speak' in d) speakEnglish(lesson.items[d.speak][0],()=>{
     const status=document.querySelector('#speech-status');
     if (status) status.textContent='Chưa phát được âm thanh trên trình duyệt này.';
