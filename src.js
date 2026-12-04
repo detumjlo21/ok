@@ -148,31 +148,77 @@ function renderExam() {
     </article>`;
 }
 
-function studyProgress(completed) {
+function studyProgress() {
+  const completed=new Set(attempts.filter(attempt=>attempt.mode==='quiz').map(attempt=>attempt.lesson_id));
   const total=lessons.length;
   const done=lessons.filter(item=>completed.has(item.id)).length;
+  const percent=Math.round(done/total*100);
   return `<div class="banner-progress">
-    <p><strong>Tiến độ học</strong> <span>${done}/${total} chủ đề · ${Math.round(done/total*100)}%</span></p>
-    <div class="progress-segments" role="progressbar" aria-label="Tiến độ học" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}" aria-valuetext="${done} trên ${total} chủ đề đã kiểm tra">
-      ${lessons.map((_,index)=>`<span aria-hidden="true" class="${index<done?'filled':''}"></span>`).join('')}
+    <div class="progress-frame" role="progressbar" aria-label="Tiến độ học" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${percent}%, ${done} trên ${total} chủ đề đã làm bài kiểm tra" style="--completion:${percent}%">
+      <div class="progress-track" aria-hidden="true">
+        <span class="progress-stars">✦</span><span class="progress-fill"></span>
+        <span class="progress-percent">${percent}%</span><span class="progress-percent progress-percent-light">${percent}%</span>
+      </div>
     </div>
   </div>`;
 }
 
-function homeLessons() {
-  const completed=new Set(attempts.filter(attempt=>attempt.mode==='quiz').map(attempt=>attempt.lesson_id));
+const pathSteps=[
+  {title:'Lý thuyết', icon:'book-open'},
+  {title:'Ví dụ', icon:'volume-2'},
+  {title:'Luyện nhanh', icon:'zap', mode:'quiz'},
+  {title:'Xếp câu', icon:'list-ordered', mode:'sentence'},
+  {title:'Kiểm tra', icon:'trophy', mode:'quiz'}
+];
+const pathTopics=[lessons.at(-1),...tenseLessons];
+const pathStorageKey='nth-grammar-path';
+let studyStep=null;
+
+function pathCompletion() {
+  try {
+    const stored=JSON.parse(localStorage.getItem(pathStorageKey) || '[]');
+    return new Set(Array.isArray(stored)?stored:[]);
+  } catch { return new Set(); }
+}
+
+function completePathStep(step) {
+  const completed=pathCompletion();
+  completed.add(lesson.id+':'+step);
+  localStorage.setItem(pathStorageKey,JSON.stringify([...completed]));
+}
+
+function openPathStep(index, step) {
+  lesson=lessons[index];
+  const activity=pathSteps[step];
+  if (activity.mode) start(activity.mode,step);
+  else {
+    studyStep=step;
+    navigate('lesson');
+  }
+}
+
+function tensePath() {
+  const completed=pathCompletion();
+  const next=pathTopics.flatMap(item=>pathSteps.map((_,step)=>item.id+':'+step)).find(key=>!completed.has(key));
   const reviewDone=attempts.some(attempt=>attempt.lesson_id===tenseReviewId);
-  return `${studyProgress(completed)}
-    <section class="home-lessons" aria-labelledby="home-lessons-title">
-      <h1 class="sr-only" id="home-lessons-title">Bài học tiếng Anh lớp 10</h1>
-      <div class="cards">${[lessons.at(-1),...tenseLessons].map(item=>`<button class="lesson-card" data-lesson="${lessons.indexOf(item)}">
-        <span class="tile mint">${icon(completed.has(item.id)?'check':'book-open')}</span>
-        <span class="lesson-card-copy"><strong>${item.title}</strong><small lang="en">${item.english ?? 'Passive voice'}</small></span>${icon('arrow-right')}
-      </button>`).join('')}
+  return `<section class="grammar-path" aria-label="Bài học ngữ pháp">
+    <div class="path-topics">${pathTopics.map((item,number)=>`<section class="path-topic" aria-labelledby="path-title-${number}">
+      <header class="path-topic-header"><span>Chủ đề ${number+1}</span><h3 id="path-title-${number}">${item.title}</h3><p lang="en">${item.english ?? 'Passive voice'}</p></header>
+      <ol class="path-nodes">${pathSteps.map((step,index)=>{
+        const key=item.id+':'+index;
+        const done=completed.has(key);
+        return `<li><button type="button" class="path-node ${done?'path-done':''} ${next===key?'path-current':''}" data-path-lesson="${lessons.indexOf(item)}" data-path-step="${index}" ${next===key?'aria-current="step"':''}>
+          <span class="path-circle">${icon(done?'check':step.icon)}</span><span>${step.title}</span>
+          ${done?'<span class="sr-only">Đã hoàn thành</span>':next===key?'<small>Bước tiếp theo</small>':''}
+        </button></li>`;
+      }).join('')}</ol>
+    </section>`).join('')}</div>
+    <div class="path-extras">
       <button class="lesson-card" data-page="irregular"><span class="tile lilac">${icon('list')}</span><span class="lesson-card-copy"><strong>Động từ bất quy tắc</strong><small>V1 · V2 · V3</small></span>${icon('arrow-right')}</button>
       <button class="lesson-card" data-page="exam"><span class="tile lilac">${icon('clipboard-check')}</span><span class="lesson-card-copy"><strong>Ôn thi cuối kỳ 1</strong><small>Chia động từ · Viết lại · Xếp câu · Từ vựng</small></span>${icon('arrow-right')}</button>
-      <button class="lesson-card" data-review><span class="tile lilac">${icon(reviewDone?'check':'trophy')}</span><span class="lesson-card-copy"><strong>Ôn tập các thì</strong><small>10 câu · 7 chủ đề</small></span>${icon('arrow-right')}</button></div>
-    </section>`;
+      <button class="lesson-card" data-review><span class="tile lilac">${icon(reviewDone?'check':'trophy')}</span><span class="lesson-card-copy"><strong>Ôn tập các thì</strong><small>10 câu · 7 chủ đề</small></span>${icon('arrow-right')}</button>
+    </div>
+  </section>`;
 }
 
 function modeCards() {
@@ -184,7 +230,7 @@ function modeCards() {
     </button>`).join('')}</div>`;
 }
 function render() {
-  const active = {lesson:'home',irregular:'home',exam:'home','exam-practice':'home',game:game?.mode==='review'?'home':'games',result:game?.mode==='review'?'home':'games',pick:'games'}[page] || page;
+  const active = {lesson:'home',irregular:'home',exam:'home','exam-practice':'home',game:game?.mode==='review'||game?.pathStep!=null?'home':'games',result:game?.mode==='review'||game?.pathStep!=null?'home':'games',pick:'games'}[page] || page;
   app.innerHTML = `<header class="topbar"><div class="topbar-inner">
     <button class="brand" data-page="home"><span>${icon('book-open')}</span><strong>${siteName}</strong></button>
     <nav aria-label="Điều hướng chính">${nav.map(([id,i,label])=>`<button class="${active===id?'active':''}" ${active===id?'aria-current="page"':''} data-page="${id}">${icon(i)}<span>${label}</span></button>`).join('')}</nav>
@@ -370,25 +416,26 @@ async function selectReaderWord(word) {
 function content() {
   if (page==='home') return `<div class="lesson-heading">
     <img class="rabbit-mascot" src="/rabbit-nth.webp" width="800" height="600" fetchpriority="high" alt="Chú thỏ đeo kính đọc sách, bên cạnh bong bóng chữ nth">
-  </div>${homeLessons()}`;
+  </div>${studyProgress()}${tensePath()}`;
   if (page==='exam' || page==='exam-practice') return renderExam();
   if (page==='reader') return renderReader();
   if (page==='irregular') return irregularLesson();
   if (page==='games') return `<div class="page-heading"><h1>Trò chơi</h1></div>${modeCards()}`;
   if (page==='pick') return `<button class="text-btn back" data-page="games">${icon('arrow-left')} Trò chơi</button><div class="page-heading"><h1>${modes[game.mode]}</h1></div>${lessonCards(true)}`;
-  if (page==='lesson') return `<button class="text-btn back" data-page="home">${icon('arrow-left')} Bài học</button>
-    <div class="intro"><h1>${lesson.title}</h1><p>${lesson.english ?? 'Passive voice'}</p></div>
-    ${lesson.forms?`<article class="panel tense-guide">
+  if (page==='lesson') return `<button class="text-btn back" data-page="home">${icon('arrow-left')} Lộ trình</button>
+    <div class="intro"><h1>${lesson.title}</h1><p>${studyStep===null?lesson.english ?? 'Passive voice':pathSteps[studyStep].title}</p></div>
+    ${studyStep!==1 ? (lesson.forms?`<article class="panel tense-guide">
       <h2>Cách dùng</h2><p>${lesson.description}</p>
       <h2>Công thức</h2><dl>${['Khẳng định','Phủ định','Câu hỏi'].map((label,index)=>`<div><dt>${label}</dt><dd lang="en">${lesson.forms[index]}</dd></div>`).join('')}</dl>
       <p class="tense-tip">${lesson.tip}</p>
-    </article>`:passiveGuide()}
-    <section><div class="section-heading"><h2>Ví dụ</h2></div><div class="words">${lesson.items.map(([en,vi,example],index)=>`<article>
+    </article>`:passiveGuide()) : ''}
+    ${studyStep!==0 ? `<section><div class="section-heading"><h2>Ví dụ</h2></div><div class="words">${lesson.items.map(([en,vi,example],index)=>`<article>
       <button class="icon-btn" data-speak="${index}" aria-label="Nghe ví dụ ${index+1}">${icon('volume-2')}</button>
       <div><strong lang="en">${escapeHTML(example)}</strong><small>${escapeHTML(vi)}</small></div>
-    </article>`).join('')}</div></section>
+    </article>`).join('')}</div></section>` : ''}
     <p id="speech-status" role="status"></p>
-    <div class="actions"><button class="primary" data-start="quiz">Làm bài kiểm tra ${icon('arrow-right')}</button></div>`;
+    <div class="actions">${studyStep===null?`<button class="primary" data-start="quiz">Làm bài kiểm tra ${icon('arrow-right')}</button>`:
+      `<button class="primary" data-study-finish>${studyStep===0?'Đã đọc · Xem ví dụ':'Đã học · Luyện nhanh'} ${icon('arrow-right')}</button>`}</div>`;
   if (page==='vocabulary') return renderVocabulary();
   if (page==='game') return renderGame();
   if (page==='result') return renderResult();
@@ -405,15 +452,16 @@ function renderResult() {
   }).join('') : '';
   return `<article class="panel result">
     <span class="tile mint">${icon('trophy')}</span><h1>${game.expired?'Hết giờ!':'Hoàn thành!'}</h1>
-    <p>${review?`${game.retry?'Luyện lại câu sai':modes.review} · Lớp ${grade}`:`${lesson.title} · ${modes[game.mode]}`}</p>
+    <p>${review?`${game.retry?'Luyện lại câu sai':modes.review} · Lớp ${grade}`:`${lesson.title} · ${game.pathStep===2?'Luyện nhanh':modes[game.mode]}`}</p>
     <div class="score">${game.score}/${game.order.length}</div>
     ${totals?`<ul class="review-totals" aria-label="Điểm theo chủ đề">${totals}</ul>`:''}
-    ${game.retry?'':`<p>Bạn nhận được <strong>+${game.score*10} XP</strong>.</p>`}
+    ${game.retry||game.pathStep===2?'':`<p>Bạn nhận được <strong>+${game.score*10} XP</strong>.</p>`}
     <p id="save-status" role="status">${game.saveStatus || ''}</p>
     <div class="actions">
       ${wrong?`<button class="primary" data-retry>Làm lại câu sai (${wrong})</button>`:''}
       ${review?`<button class="outline" data-review>Làm lại bài ôn tập</button>`:`<button class="primary" data-start="${game.mode}">Chơi lại</button>`}
-      <button class="outline" data-page="home">Về bài học</button>
+      ${game.pathStep!=null && game.pathStep<4?`<button class="primary" data-path-lesson="${lessons.indexOf(lesson)}" data-path-step="${game.pathStep+1}">Tiếp theo · ${pathSteps[game.pathStep+1].title}</button>`:''}
+      <button class="outline" data-page="home">Về lộ trình</button>
     </div>
   </article>`;
 }
@@ -485,7 +533,7 @@ function renderPractice() {
         `<span aria-hidden="true">?</span><span class="sr-only">Lật thẻ ${i+1}</span>`}</button>`;
     }).join('')}</div>
     ${flipped.length===2?'<button class="outline" data-cover-cards>Úp hai thẻ</button>':''}`;
-  return `<button class="text-btn back" data-page="games">${icon('arrow-left')} Trò chơi</button>
+  return `<button class="text-btn back" data-page="${game.pathStep!=null?'home':'games'}">${icon('arrow-left')} ${game.pathStep!=null?'Lộ trình':'Trò chơi'}</button>
     <div class="intro"><h1>${modes[mode]}</h1><p>${lesson.title}</p></div>
     <article class="panel game-panel"><div class="game-meta"><span>${memory?`Đã ghép ${progress}/5`:`Câu ${index+1}/5`}</span><span>${game.score*10} XP</span></div>
       <progress max="5" value="${progress}" aria-label="Tiến độ trò chơi"></progress>
@@ -528,8 +576,8 @@ function renderGame() {
   const question = exercise?.prompt ?? source.items[current][0];
   const answerOptions = exercise?.answers ?? source.items.map(item=>item[1]);
   const correctAnswer = exercise ? 0 : current;
-  return `<button class="text-btn back" data-page="${mode==='review'?'home':'games'}">${icon('arrow-left')} ${mode==='review'?'Bài học':'Trò chơi'}</button><div class="intro"><h1>${game.retry?'Luyện lại câu sai':modes[mode]}</h1><p>${source.title}</p></div>
-    <article class="panel game-panel"><div class="game-meta"><span>${matching?`Đã ghép ${paired.size}/5`:`Câu ${index+1}/${order.length}`}</span><span>${mode==='sprint'?icon('timer')+` <b id="clock">${seconds}s</b>`:score*10+' XP'}</span></div>
+  return `<button class="text-btn back" data-page="${mode==='review'||game.pathStep!=null?'home':'games'}">${icon('arrow-left')} ${mode==='review'||game.pathStep!=null?'Lộ trình':'Trò chơi'}</button><div class="intro"><h1>${game.retry?'Luyện lại câu sai':game.pathStep===2?'Luyện nhanh':modes[mode]}</h1><p>${source.title}</p></div>
+    <article class="panel game-panel"><div class="game-meta"><span>${matching?`Đã ghép ${paired.size}/5`:`Câu ${index+1}/${order.length}`}</span><span>${mode==='sprint'?icon('timer')+` <b id="clock">${seconds}s</b>`:game.pathStep===2?`${score} câu đúng`:score*10+' XP'}</span></div>
     <progress max="${order.length}" value="${matching?paired.size:index+(selected!==null?1:0)}" aria-label="Tiến độ bài kiểm tra"></progress>
     ${matching?`<h2>Ghép từ với nghĩa tương ứng</h2><div class="match-grid"><div>${[0,1,2,3,4].map(i=>`<button class="choice ${left===i?'chosen':''} ${paired.has(i)?'correct':''}" data-left="${i}" ${paired.has(i)?'disabled':''} lang="en">${lesson.items[i][0]}</button>`).join('')}</div><div>${order.map(i=>`<button class="choice ${paired.has(i)?'correct':''}" data-right="${i}" ${paired.has(i)||left===null?'disabled':''}>${lesson.items[i][1]}</button>`).join('')}</div></div><p role="status">${feedback}</p>`:
     `<p class="prompt">${exercise?'Chọn đáp án để hoàn thành câu.':'Cụm từ này có nghĩa là gì?'}</p><h2 lang="en">${escapeHTML(question)}</h2>
@@ -546,10 +594,10 @@ function setChoices() {
   if (grammarExercise(source,answer)) { game.choices = shuffle([0,1,2,3]); return; }
   game.choices = shuffle([answer,...shuffle([0,1,2,3,4].filter(i=>i!==answer)).slice(0,3)]);
 }
-function start(mode) {
+function start(mode,pathStep=null) {
   clearInterval(timer);
-  const order=['quiz','sprint'].includes(mode)?drawQuestions(lesson,5,'quiz'):shuffle(lesson.items.map((_,index)=>index));
-  game = {mode, index:0, score:0, order, selected:null, seconds:30, feedback:'', paired:new Set(), misses:new Set(), left:null};
+  const order=['quiz','sprint'].includes(mode)?drawQuestions(lesson,pathStep===2?3:5,pathStep===2?'path-practice':'quiz'):shuffle(lesson.items.map((_,index)=>index));
+  game = {mode, pathStep, index:0, score:0, order, selected:null, seconds:30, feedback:'', paired:new Set(), misses:new Set(), left:null};
   if (mode==='sentence') setupSentence();
   if (mode==='memory') {
     game.cards=shuffle(lesson.items.flatMap((_,index)=>[{index,side:0},{index,side:1}]));
@@ -587,7 +635,8 @@ async function finish(expired=false) {
   clearInterval(timer);
   game.expired=expired;
   const completed=game;
-  if (game.retry) { navigate('result'); return; }
+  if (game.pathStep!=null) completePathStep(game.pathStep);
+  if (game.retry || game.pathStep===2) { navigate('result'); return; }
   const row={id:crypto.randomUUID(),lesson_id:game.mode==='review'?tenseReviewId:lesson.id,
     mode:game.mode,score:game.score,total:game.order.length,completed_at:new Date().toISOString()};
   game.saveStatus=session?'Đang lưu kết quả…':'Đã lưu trên trình duyệt này.';
@@ -698,10 +747,15 @@ app.addEventListener('click',async event=>{
     (document.querySelector('[data-card-save]') ?? document.querySelector('[data-vocab-view="notebook"]')).focus();
     document.querySelector('#vocab-status').textContent=wasSaved?'Đã bỏ lưu từ.':'Đã thêm từ vào sổ tay.';
   }
-  if ('lesson' in d) { lesson=lessons[d.lesson]; navigate('lesson'); }
+  if ('lesson' in d) { lesson=lessons[d.lesson]; studyStep=null; navigate('lesson'); }
+  if ('pathLesson' in d) openPathStep(Number(d.pathLesson),Number(d.pathStep));
+  if ('studyFinish' in d) {
+    completePathStep(studyStep);
+    openPathStep(lessons.indexOf(lesson),studyStep+1);
+  }
   if (d.pick) { page='pick'; game={mode:d.pick}; render(); window.scrollTo(0,0); }
   if ('play' in d) { lesson=lessons[d.play]; start(game.mode); }
-  if (d.start) start(d.start);
+  if (d.start) start(d.start,page==='result'?game.pathStep:null);
   if ('review' in d) startReview();
   if ('retry' in d) startReview(game.responses.filter(response=>!response.correct).map(response=>response.question));
   if ('speak' in d) speakEnglish(lesson.items[d.speak][2],()=>{
@@ -758,7 +812,7 @@ app.addEventListener('click',async event=>{
     game.score+=Number(correct);
     if (game.mode==='review') game.responses.push({question,correct});
     const answer=exercise?.answers[0] ?? source.items[current][1];
-    game.feedback=correct?(game.retry?'Chính xác!':'Chính xác! +10 XP'):'Đáp án đúng là “'+answer+'”.';
+    game.feedback=correct?(game.retry||game.pathStep===2?'Chính xác!':'Chính xác! +10 XP'):'Đáp án đúng là “'+answer+'”.';
     if (!correct) {
       game.reason=exercise?.explanation ?? `“${source.items[current][0]}” có nghĩa là “${answer}”. Nghĩa bạn chọn thuộc về “${source.items[game.selected][0]}”.`;
       game.example=exercise?exercise.prompt.replace('_____',answer):source.items[current][2];
