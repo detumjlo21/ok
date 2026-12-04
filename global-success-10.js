@@ -2,13 +2,7 @@ const units = [
   {
     title: 'Family life', translation: 'Cuộc sống gia đình', target: 'Hiện tại đơn và hiện tại tiếp diễn',
     note: 'Dùng hiện tại đơn cho thói quen. Dùng am, is hoặc are + V-ing cho việc đang diễn ra.',
-    terms: [
-      ['share chores','chia sẻ việc nhà','We share chores every weekend.'],
-      ['do the washing-up','rửa bát đĩa','I usually do the washing-up after dinner.'],
-      ['set the table','bày bàn ăn','Minh is setting the table now.'],
-      ['take turns','luân phiên','We take turns cooking.'],
-      ['strengthen family bonds','thắt chặt tình cảm gia đình','Cooking together can strengthen family bonds.']
-    ],
+    terms: [],
     questions: [
       ['Mai usually _____ the table before dinner.','sets','is setting','set','has set', 'Usually diễn tả thói quen nên dùng hiện tại đơn. Chủ ngữ Mai là ngôi thứ ba số ít, vì vậy set thêm -s.'],
       ['Look! Dad _____ dinner right now.','is cooking','cooks','cooked','cook', 'Look! và right now cho biết việc đang xảy ra. Dad là chủ ngữ số ít nên dùng is + cooking.']
