@@ -1,6 +1,6 @@
 # Học tiếng Anh cùng Nữ Thúy Hằng
 
-Web tiếng Việt học tiếng Anh theo lớp 1–12. Các chủ đề là nội dung bổ trợ, được sắp xếp theo độ khó và không gắn với một bộ sách cụ thể. Mỗi bài có phát âm, ví dụ, bài kiểm tra 5 câu, quiz 30 giây và ghép cặp từ.
+Web học Tiếng Anh lớp 10 với 10 Unit, 4 mốc Review theo mục lục Global Success và bài bổ trợ Câu bị động. Nội dung luyện tập được tự soạn cho từng Unit.
 
 ## Chạy trên máy
 
