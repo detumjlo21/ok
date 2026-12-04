@@ -84,11 +84,25 @@ const textbookReviews = [
   first,last,id:`gs10-review-${index+1}`,title:`Review ${index+1}`
 }));
 
+function classProgress(done, total, note = '') {
+  return `<div class="learning-progress">
+    <div class="learning-progress-label"><strong>Tiến độ lớp ${grade}</strong><span>${done}/${total} bước · ${Math.round(done/total*100)}%</span></div>
+    <progress max="${total}" value="${done}" aria-label="Tiến độ lớp ${grade}"></progress>
+    ${note?`<small>${note}</small>`:''}
+  </div>`;
+}
+
 function textbookPath() {
-  const nextUnit=globalSuccess10.find(item=>!attempts.some(attempt=>attempt.lesson_id===item.id && attempt.mode==='quiz'));
+  const finishedQuizzes=new Set(attempts.filter(attempt=>attempt.mode==='quiz').map(attempt=>attempt.lesson_id));
+  const finishedReviews=new Set(attempts.filter(attempt=>attempt.mode==='review').map(attempt=>attempt.lesson_id));
+  const nextUnit=globalSuccess10.find(item=>!finishedQuizzes.has(item.id));
+  const reviewSteps=[...textbookReviews.map(review=>review.id),reviewId(10)];
+  const done=globalSuccess10.filter(item=>finishedQuizzes.has(item.id)).length
+    +reviewSteps.filter(id=>finishedReviews.has(id)).length;
   return `<section aria-labelledby="textbook-title" class="textbook-path">
     <div class="section-heading"><h2 id="textbook-title">Tiếng Anh 10 · Global Success</h2></div>
     <p>Bài luyện bổ trợ theo mục lục sách Kết nối tri thức với cuộc sống.</p>
+    ${classProgress(done,globalSuccess10.length+reviewSteps.length,'Tính theo bài kiểm tra Unit và bài ôn tập đã làm.')}
     ${[1,2].map(term=>`<section class="textbook-term"><h3>Học kỳ ${term}</h3>
       ${globalSuccess10.slice((term-1)*5,term*5).map(item=>{
         const index=lessons.indexOf(item);
@@ -126,7 +140,8 @@ function learningPath() {
   const today = new Date().toDateString();
   const dailyDone = attempts.some(attempt=>new Date(attempt.completed_at).toDateString()===today);
   return `<section aria-labelledby="path-title">
-    <div class="section-heading path-heading"><h2 id="path-title">Lộ trình lớp ${grade}</h2><span>${done}/${steps.length} bước</span></div>
+    <div class="section-heading path-heading"><h2 id="path-title">Lộ trình lớp ${grade}</h2></div>
+    ${classProgress(done,steps.length)}
     <p class="daily-goal">${dailyDone?'Đã hoàn thành mục tiêu hôm nay':'Mục tiêu hôm nay · Hoàn thành 1 lượt luyện tập'}</p>
     <ol class="learning-path">${steps.map(({id,title,topic,action},index)=>{
       const checked=completed.has(id);
@@ -493,7 +508,10 @@ app.addEventListener('change', event=>{
   }
   if (event.target.matches('[data-study-step]')) {
     updateUnitStudy(lesson,Number(event.target.dataset.studyStep),event.target.checked);
-    document.querySelector('#study-count').textContent=unitStudyCount(lesson)+'/8 chặng';
+    const count=unitStudyCount(lesson);
+    const bar=document.querySelector('#study-progress');
+    document.querySelector('#study-count').textContent=count+'/'+bar.max+' chặng';
+    bar.value=count;
     return;
   }
   if (event.target.id!=='grade') return;

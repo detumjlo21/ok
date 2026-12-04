@@ -59,7 +59,8 @@ export function renderUnitStudy(lesson, vocabulary) {
       <button class="primary" data-start="quiz">Kiểm tra cuối Unit</button>`
   ];
   return `<section aria-labelledby="unit-study-title" class="unit-study">
-    <div class="section-heading"><h2 id="unit-study-title">Các chặng học</h2><span id="study-count" aria-live="polite">${unitStudyCount(lesson)}/8 chặng</span></div>
+    <div class="section-heading"><h2 id="unit-study-title">Các chặng học</h2><span id="study-count" aria-live="polite">${unitStudyCount(lesson)}/${titles.length} chặng</span></div>
+    <progress class="study-progress" id="study-progress" max="${titles.length}" value="${unitStudyCount(lesson)}" aria-label="Tiến độ các chặng học trong Unit"></progress>
     <p>Đánh dấu từng chặng sau khi hoàn thành. Dấu học được ghi nhớ trên trình duyệt này.</p>
     ${titles.map(([en,vi],index)=>`<details class="study-section" ${index===0?'open':''}>
       <summary><span class="study-number">${index+1}</span><span><strong>${vi}</strong><small lang="en">${en}</small></span></summary>
