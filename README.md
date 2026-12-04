@@ -1,6 +1,6 @@
-# Lingo Bloom
+# Học tiếng Anh cùng Nữ Thúy Hằng
 
-Web tiếng Việt học tiếng Anh trình độ A1. Ba chủ đề gồm chào hỏi, cuộc sống hằng ngày và gọi món. Mỗi bài có phát âm, ví dụ, bài kiểm tra 5 câu, quiz 30 giây và ghép cặp từ.
+Web tiếng Việt học tiếng Anh theo lớp 1–12. Các chủ đề là nội dung bổ trợ, được sắp xếp theo độ khó và không gắn với một bộ sách cụ thể. Mỗi bài có phát âm, ví dụ, bài kiểm tra 5 câu, quiz 30 giây và ghép cặp từ.
 
 ## Chạy trên máy
 
@@ -15,7 +15,7 @@ npm run dev
 
 ## Supabase và Vercel
 
-1. Áp dụng migration trong `supabase/migrations` một lần vào dự án Supabase. Supabase Auth dùng email và mật khẩu. Bảng `quiz_attempts` bật RLS để mỗi tài khoản đọc và ghi kết quả của chính mình.
+1. Áp dụng các migration trong `supabase/migrations` theo thứ tự tên tệp vào dự án Supabase. Supabase Auth dùng email và mật khẩu. Bảng `quiz_attempts` bật RLS để mỗi tài khoản đọc và ghi kết quả của chính mình.
 2. Nhập kho GitHub vào Vercel với preset **Vite**. Thêm `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` vào môi trường Vercel rồi triển khai. Các biến Vite xuất hiện trong mã trình duyệt, vì vậy chỉ dùng publishable key.
 3. Trong **Supabase → Authentication → URL Configuration**, đặt **Site URL** bằng địa chỉ Vercel chính thức và thêm các địa chỉ thử được phép vào **Redirect URLs**. Sau đó thử đăng ký, xác nhận thư, hoàn thành bài luyện và tải lại trang tiến độ.
 
