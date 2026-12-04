@@ -1,3 +1,4 @@
+import { semesterOne } from './semester-one';
 import { irregularVerbs } from './irregular-verbs';
 import { createClient } from '@supabase/supabase-js';
 import 'lucide-static/font/lucide.css';
@@ -87,6 +88,65 @@ const textbookReviews = [
   first,last,id:`gs10-review-${index+1}`,title:`Review ${index+1}`
 }));
 
+let examPractice;
+
+function startExamPractice(kind) {
+  examPractice={kind,index:0,score:0,sequence:[],result:null};
+  resetExamQuestion();
+  navigate('exam-practice');
+}
+
+function resetExamQuestion() {
+  const {kind,index}=examPractice;
+  const [,answers]=semesterOne[kind].questions[index];
+  const choices=shuffle(answers.map((_,position)=>position));
+  examPractice.choices=choices.every((choice,position)=>choice===position)?[...choices.slice(1),choices[0]]:choices;
+  examPractice.sequence=[];
+  examPractice.result=null;
+}
+
+function checkExamAnswer(correct) {
+  examPractice.result=correct;
+  if (correct) examPractice.score++;
+  render();
+  document.querySelector('[data-exam-next]').focus();
+}
+
+const normalizeExamAnswer = value => value.normalize('NFKC').toLowerCase().trim()
+  .replace(/[’‘]/g,"'").replace(/[.!?]+$/,'').replace(/\s+/g,' ');
+
+function renderExam() {
+  const back=`<button class="text-btn back" data-page="${page==='exam'?'home':'exam'}">${icon('arrow-left')} ${page==='exam'?'Bài học':'Ôn thi cuối kỳ 1'}</button>`;
+  if (page==='exam') return `${back}<div class="intro"><h1>Ôn thi cuối kỳ 1</h1><p>Luyện từng dạng theo đề cương Tiếng Anh 10.</p></div>
+    <div class="cards">${Object.entries(semesterOne).map(([kind,section])=>`<button class="lesson-card" data-exam-kind="${kind}">
+      <span class="tile mint">${icon('clipboard-check')}</span><span class="lesson-card-copy"><strong>${section.title}</strong><small>${section.questions.length} câu</small></span>${icon('arrow-right')}</button>`).join('')}</div>`;
+  const {kind,index,result,sequence,choices,score}=examPractice;
+  const section=semesterOne[kind];
+  const final=index===section.questions.length;
+  if (final) return `${back}<article class="panel result"><h1>${section.title}</h1>
+    <div class="score">${score}/${section.questions.length}</div>
+    <div class="actions"><button class="primary" data-exam-kind="${kind}">Làm lại dạng này</button>
+    <button class="outline" data-page="exam">Chọn dạng khác</button></div></article>`;
+  const [prompt,answers,reason]=section.questions[index];
+  const ordering=kind==='order';
+  return `${back}<div class="intro"><h1>${section.title}</h1><p>${section.intro}</p></div>
+    <article class="panel exam-panel"><div class="game-meta"><span>Câu ${index+1}/${section.questions.length}</span></div>
+    <h2 lang="${ordering?'vi':'en'}">${escapeHTML(prompt)}</h2>
+    ${result===null?(ordering?`
+      <ol class="exam-sequence" aria-label="Thứ tự đã chọn">${sequence.map(i=>`<li><button class="outline" data-exam-remove="${i}" lang="en">${escapeHTML(answers[i])}</button></li>`).join('')}</ol>
+      <div class="exam-options">${choices.filter(i=>!sequence.includes(i)).map(i=>`<button class="outline" data-exam-add="${i}" lang="en">${escapeHTML(answers[i])}</button>`).join('')}</div>
+      <button class="primary" data-exam-check ${sequence.length===answers.length?'':'disabled'}>Kiểm tra</button>`:
+      `<form class="practice-form" data-exam-text><label for="exam-answer">Câu trả lời</label>
+        <input id="exam-answer" name="answer" lang="en" autocomplete="off" spellcheck="false" required>
+        <button class="primary" type="submit">Kiểm tra</button></form>`):`
+      <div role="status" class="quiz-feedback with-reason"><p><strong>${result?'✓ Chính xác':'× Chưa đúng'}</strong></p>
+      ${ordering?`<ol lang="en">${answers.map(line=>`<li>${escapeHTML(line)}</li>`).join('')}</ol>`:
+        `<p lang="en">${escapeHTML(answers[0])}</p>`}
+      <p>${reason}</p></div>
+      <button class="primary" data-exam-next>${index+1===section.questions.length?'Xem kết quả':'Câu tiếp theo'}</button>`}
+    </article>`;
+}
+
 function tensePath() {
   const completed=new Set(attempts.filter(attempt=>attempt.mode==='quiz').map(attempt=>attempt.lesson_id));
   const reviewDone=attempts.some(attempt=>attempt.lesson_id===tenseReviewId);
@@ -99,6 +159,9 @@ function tensePath() {
     <button class="lesson-card" data-page="irregular">
       <span class="tile lilac">${icon('list')}</span><span class="lesson-card-copy"><strong>Động từ bất quy tắc</strong><small>V1 · V2 · V3</small></span>${icon('arrow-right')}
     </button></div>
+    <button class="lesson-card tense-review" data-page="exam">
+      <span class="tile lilac">${icon('clipboard-check')}</span><span class="lesson-card-copy"><strong>Ôn thi cuối kỳ 1</strong><small>Chia động từ · Viết lại câu · Xếp câu</small></span>${icon('arrow-right')}
+    </button>
     <button class="lesson-card tense-review" data-review>
       <span class="tile lilac">${icon(reviewDone?'check':'trophy')}</span>
       <span class="lesson-card-copy"><strong>Ôn tập các thì</strong><small>10 câu · 7 chủ đề</small></span>${icon('arrow-right')}
@@ -125,7 +188,7 @@ function modeCards() {
 }
 function render() {
   const {streak,xp,done} = stats();
-  const active = {lesson:'home',irregular:'home',game:game?.mode==='review'?'home':'games',result:game?.mode==='review'?'home':'games',pick:'games'}[page] || page;
+  const active = {lesson:'home',irregular:'home',exam:'home','exam-practice':'home',game:game?.mode==='review'?'home':'games',result:game?.mode==='review'?'home':'games',pick:'games'}[page] || page;
   app.innerHTML = `<header class="topbar"><div class="topbar-inner">
     <button class="brand" data-page="home"><span>${icon('book-open')}</span><strong>${siteName}</strong></button>
     <nav aria-label="Điều hướng chính">${nav.map(([id,i,label])=>`<button class="${active===id?'active':''}" ${active===id?'aria-current="page"':''} data-page="${id}">${icon(i)}<span>${label}</span></button>`).join('')}</nav>
@@ -214,6 +277,8 @@ function passiveGuide() {
     <dl>
       <dt>Hiện tại đơn · am/is/are + V3</dt><dd lang="en">Volunteers collect paper on Fridays. → Paper is collected on Fridays.</dd>
       <dt>Quá khứ đơn · was/were + V3</dt><dd lang="en">Workers built the bridge in 2010. → The bridge was built in 2010.</dd>
+      <dt>Hiện tại tiếp diễn · am/is/are being + V3</dt><dd lang="en">The team is sorting the paper. → The paper is being sorted.</dd>
+      <dt>Hiện tại hoàn thành · have/has been + V3</dt><dd lang="en">The students have planted three trees. → Three trees have been planted.</dd>
       <dt>Tương lai đơn · will be + V3</dt><dd lang="en">They will deliver the books tomorrow. → The books will be delivered tomorrow.</dd>
       <dt>Động từ khuyết thiếu · can/should/must + be + V3</dt><dd lang="en">We can reuse these jars. → These jars can be reused.</dd>
     </dl>
@@ -261,6 +326,7 @@ function content({streak,xp,done}) {
     <div><h1>Ngữ pháp tiếng Anh lớp ${grade}</h1></div>
     <img class="rabbit-mascot" src="/rabbit-nth.webp" width="800" height="600" fetchpriority="high" alt="Chú thỏ đeo kính đọc sách, bên cạnh bong bóng chữ nth">
   </div>${tensePath()}`;
+  if (page==='exam' || page==='exam-practice') return renderExam();
   if (page==='irregular') return irregularLesson();
   if (page==='games') return `<div class="page-heading"><h1>Trò chơi</h1></div>${modeCards()}`;
   if (page==='pick') return `<button class="text-btn back" data-page="games">${icon('arrow-left')} Trò chơi</button><div class="page-heading"><h1>${modes[game.mode]}</h1></div>${lessonCards(true)}`;
@@ -497,6 +563,20 @@ app.addEventListener('click',async event=>{
   const button=event.target.closest('button');
   if (!button || button.disabled) return;
   const d=button.dataset;
+  if (d.examKind) startExamPractice(d.examKind);
+  if ('examAdd' in d || 'examRemove' in d) {
+    if ('examAdd' in d) examPractice.sequence.push(Number(d.examAdd));
+    else examPractice.sequence=examPractice.sequence.filter(i=>i!==Number(d.examRemove));
+    render();
+    document.querySelector('[data-exam-add], [data-exam-check]:enabled')?.focus();
+  }
+  if ('examCheck' in d) checkExamAnswer(examPractice.sequence.every((i,position)=>i===position));
+  if ('examNext' in d) {
+    examPractice.index++;
+    if (examPractice.index<semesterOne[examPractice.kind].questions.length) resetExamQuestion();
+    render();
+    document.querySelector('[data-exam-text] input, [data-exam-add], .result .primary')?.focus();
+  }
   if (d.page==='vocabulary') {
     if (!vocabularyLessons.some(item=>item.id===vocabularySource) && vocabularySource!=='saved') {
       vocabularySource=vocabularyLessons[0].id;
@@ -658,6 +738,12 @@ app.addEventListener('click',async event=>{
 app.addEventListener('submit', async event=>{
   event.preventDefault();
   const form=event.target;
+  if (form.matches('[data-exam-text]')) {
+    const value=normalizeExamAnswer(new FormData(form).get('answer'));
+    const [,answers]=semesterOne[examPractice.kind].questions[examPractice.index];
+    checkExamAnswer(answers.some(answer=>normalizeExamAnswer(answer)===value));
+    return;
+  }
   if (form.matches('[data-dictation]')) {
     const answer=lesson.items[game.order[game.index]][0];
     answerPractice(normalizeAnswer(new FormData(form).get('answer'))===normalizeAnswer(answer),answer);

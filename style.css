@@ -209,3 +209,10 @@ main{max-width:1000px;margin:auto;padding:32px 34px 55px}h1,h2,h3,p{margin:0}p{l
 .verb-table th,.verb-table td{padding:8px;overflow-wrap:anywhere;border-bottom:1px solid var(--border)}
 .verb-table thead{background:#fbe3ee;color:#783451}
 .verb-table tbody tr:last-child>*{border-bottom:0}
+
+.exam-panel h2{font-size:18px;line-height:1.5}
+.exam-panel .practice-form input{width:100%}
+.exam-sequence,.exam-options{display:grid;gap:7px;margin:13px 0}
+.exam-sequence{padding-left:28px}
+.exam-sequence button,.exam-options button{width:100%;justify-content:flex-start;text-align:left}
+.exam-panel .primary:disabled{opacity:.55}
