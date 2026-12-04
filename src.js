@@ -210,7 +210,7 @@ function tensePath() {
   const next=pathTopics.flatMap(item=>pathSteps.map((_,step)=>item.id+':'+step)).find(key=>!completed.has(key));
   const reviewDone=attempts.some(attempt=>attempt.lesson_id===tenseReviewId);
   return `<section class="grammar-path" aria-labelledby="tense-title">
-    <div class="section-heading"><h2 id="tense-title">Lộ trình ngữ pháp</h2></div>
+    <div class="section-heading"><h1 id="tense-title">Lộ trình ngữ pháp</h1></div>
     <div class="path-topics">${pathTopics.map((item,number)=>`<section class="path-topic" aria-labelledby="path-title-${number}">
       <header class="path-topic-header"><span>Chủ đề ${number+1}</span><h3 id="path-title-${number}">${item.title}</h3><p lang="en">${item.english ?? 'Passive voice'}</p></header>
       <ol class="path-nodes">${pathSteps.map((step,index)=>{
@@ -438,8 +438,7 @@ function content({streak,xp,done}) {
     <div><span class="tile mint">${icon('zap')}</span><div><strong>${xp} XP</strong><small>Điểm kinh nghiệm</small></div></div>
     <div><span class="tile lilac">${icon('trophy')}</span><div><strong>${done}/${lessons.length}</strong><small>Chủ đề đã luyện</small></div></div>
     </div>`;
-  if (page==='home') return `<div class="page-heading lesson-heading">
-    <div><h1>Ngữ pháp tiếng Anh lớp ${grade}</h1></div>
+  if (page==='home') return `<div class="lesson-heading">
     <img class="rabbit-mascot" src="/rabbit-nth.webp" width="800" height="600" fetchpriority="high" alt="Chú thỏ đeo kính đọc sách, bên cạnh bong bóng chữ nth">
   </div>${tensePath()}`;
   if (page==='exam' || page==='exam-practice') return renderExam();
