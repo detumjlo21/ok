@@ -8,7 +8,7 @@ import { lessons as supplementalLessons } from './lessons';
 import { globalSuccess10 } from './global-success-10';
 import { grammarQuestions } from './grammar';
 import { normalizeAnswer, practiceGames, speakEnglish } from './practice-games';
-import { extraExamples, passivePatterns } from './grammar-examples';
+import { extraExamples, moreExamples, passivePatterns } from './grammar-examples';
 import { tenseLessons } from './tense-lessons';
 import { extraVocabulary, vocabularyDetails } from './vocabulary-details';
 import './style.css';
@@ -176,25 +176,35 @@ const pathTopics=[lessons.at(-1),...tenseLessons];
 const pathStepKeys=pathTopics.flatMap(item=>pathSteps.map((_,step)=>item.id+':'+step));
 const pathStorageKey='nth-grammar-path';
 let studyStep=null;
-let studyExamples=[];
+let studyExample=null;
 let passiveExampleSet=0;
 
-function nextExampleSet(topic,count) {
-  const key='nth-example-set:'+topic;
-  const previous=Number(localStorage.getItem(key) ?? -1);
-  const next=Number.isInteger(previous) && previous>=0 ? (previous+1)%count : 0;
-  localStorage.setItem(key,String(next));
+function drawExampleIndex(topic,count) {
+  const key='nth-example-history:'+topic;
+  const previous=localStorage.getItem(key)?.split(',').map(Number) ?? [];
+  const shown=previous.filter(index=>Number.isInteger(index) && index>=0 && index<count);
+  const options=Array.from({length:count},(_,index)=>index);
+  const unseen=options.filter(index=>!shown.includes(index));
+  const last=shown.at(-1);
+  const next=shuffle(unseen.length?unseen:options.filter(index=>index!==last))[0];
+  localStorage.setItem(key,[...(unseen.length?shown:[]),next].join(','));
   return next;
+}
+
+function drawStudyExample() {
+  const examples=[
+    ...lesson.items.map(([,meaning,sentence])=>[sentence,meaning]),
+    ...extraExamples[lesson.id].flat(),
+    ...moreExamples[lesson.id]
+  ];
+  studyExample=examples[drawExampleIndex(lesson.id,examples.length)];
 }
 
 function openStudyLesson(step) {
   studyStep=step;
-  if (step!==0) {
-    const sets=[lesson.items.map(([,meaning,sentence])=>[sentence,meaning]),...extraExamples[lesson.id]];
-    studyExamples=sets[nextExampleSet(lesson.id,sets.length)];
-  }
+  if (step!==0) drawStudyExample();
   if (step!==1 && lesson.id==='passive') {
-    passiveExampleSet=nextExampleSet('passive-theory',passivePatterns[0].length-1);
+    passiveExampleSet=drawExampleIndex('passive-theory',passivePatterns[0].length-1);
   }
   navigate('lesson');
 }
@@ -465,10 +475,13 @@ function content() {
       <h2>Công thức</h2><dl>${['Khẳng định','Phủ định','Câu hỏi'].map((label,index)=>`<div><dt>${label}</dt><dd lang="en">${lesson.forms[index]}</dd></div>`).join('')}</dl>
       <p class="tense-tip">${lesson.tip}</p>
     </article>`:passiveGuide()) : ''}
-    ${studyStep!==0 ? `<section><div class="section-heading"><h2>Ví dụ</h2></div><div class="words">${studyExamples.map(([example,meaning],index)=>`<article>
-      <button class="icon-btn" data-speak="${index}" aria-label="Nghe ví dụ ${index+1}">${icon('volume-2')}</button>
-      <div><strong lang="en">${escapeHTML(example)}</strong><small>${escapeHTML(meaning)}</small></div>
-    </article>`).join('')}</div></section>` : ''}
+    ${studyStep!==0 ? `<section><div class="section-heading"><h2>Ví dụ</h2></div>
+      <div class="words"><article>
+        <button class="icon-btn" data-speak aria-label="Nghe ví dụ">${icon('volume-2')}</button>
+        <div><strong lang="en">${escapeHTML(studyExample[0])}</strong><small>${escapeHTML(studyExample[1])}</small></div>
+      </article></div>
+      <div class="actions"><button class="outline" data-next-example>Ví dụ khác ${icon('arrow-right')}</button></div>
+    </section>` : ''}
     <p id="speech-status" role="status"></p>
     <div class="actions">${studyStep===null?`<button class="primary" data-start="quiz">Làm bài kiểm tra ${icon('arrow-right')}</button>`:
       `<button class="primary" data-study-finish>${studyStep===0?'Đã đọc · Xem ví dụ':'Đã học · Luyện nhanh'} ${icon('arrow-right')}</button>`}</div>`;
@@ -794,7 +807,12 @@ app.addEventListener('click',async event=>{
   if (d.start) start(d.start,page==='result'?game.pathStep:null);
   if ('review' in d) startReview();
   if ('retry' in d) startReview(game.responses.filter(response=>!response.correct).map(response=>response.question));
-  if ('speak' in d) speakEnglish(studyExamples[d.speak][0],()=>{
+  if ('nextExample' in d) {
+    drawStudyExample();
+    render();
+    document.querySelector('[data-next-example]').focus();
+  }
+  if ('speak' in d) speakEnglish(studyExample[0],()=>{
     const status=document.querySelector('#speech-status');
     if (status) status.textContent='Chưa phát được âm thanh trên trình duyệt này.';
   });
