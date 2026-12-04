@@ -20,13 +20,7 @@ const units = [
   {
     title: 'Music', translation: 'Âm nhạc', target: 'Câu ghép và động từ nguyên mẫu',
     note: 'Dùng and, but hoặc so để nối hai mệnh đề độc lập. Sau want dùng to + động từ, còn sau let + tân ngữ dùng động từ nguyên mẫu.',
-    terms: [
-      ['live performance','buổi biểu diễn trực tiếp','We watched a live performance last night.'],
-      ['musical instrument','nhạc cụ','Which musical instrument would you like to play?'],
-      ['audience','khán giả','The audience clapped at the end.'],
-      ['rehearse','tập dượt','The band needs to rehearse this afternoon.'],
-      ['song lyrics','lời bài hát','I wrote down the song lyrics.']
-    ],
+    terms: [],
     questions: [
       ['I wanted to hear the band, _____ I arrived early.','so','or','because','although', 'Đến sớm là kết quả của việc muốn nghe ban nhạc. So nối nguyên nhân với kết quả.'],
       ['Our teacher let us _____ our own song.','choose','to choose','chooses','chosen', 'Sau let + người thực hiện (us), dùng động từ nguyên mẫu không to: choose.']
@@ -35,13 +29,7 @@ const units = [
   {
     title: 'For a better community', translation: 'Vì một cộng đồng tốt đẹp hơn', target: 'Quá khứ đơn và quá khứ tiếp diễn',
     note: 'Dùng was hoặc were + V-ing cho hành động đang diễn ra trong quá khứ. Một việc xen vào thường dùng quá khứ đơn và có thể đi sau when.',
-    terms: [
-      ['volunteer','làm tình nguyện','My friends volunteer at a community centre.'],
-      ['raise funds','gây quỹ','The club held a fair to raise funds.'],
-      ['donate books','quyên góp sách','We decided to donate books to the library.'],
-      ['community project','dự án cộng đồng','Their community project started in May.'],
-      ['deliver supplies','chuyển đồ tiếp tế','The team helped deliver supplies to the village.']
-    ],
+    terms: [],
     questions: [
       ['We _____ books when the lights went out.','were sorting','are sorting','sort','have sorted', 'Việc phân loại sách đang diễn ra thì đèn tắt, một sự việc xen vào trong quá khứ. Với we dùng quá khứ tiếp diễn were + sorting. Are sorting diễn tả việc đang xảy ra ở hiện tại.'],
       ['While Lan was packing food, the delivery van _____.','arrived','arrives','has arrived','is arriving', 'Lan đang đóng gói thì xe đến. Dùng quá khứ đơn arrived cho sự việc xảy ra trong lúc hành động kia đang tiếp diễn.']
@@ -50,13 +38,7 @@ const units = [
   {
     title: 'Inventions', translation: 'Các phát minh', target: 'Hiện tại hoàn thành, danh động từ và to-infinitive',
     note: 'Dùng have hoặc has + quá khứ phân từ cho việc có liên hệ với hiện tại. Sau enjoy dùng V-ing, còn sau decide dùng to + động từ.',
-    terms: [
-      ['prototype','mẫu thử','The students have built a working prototype.'],
-      ['portable device','thiết bị di động','This portable device fits in my pocket.'],
-      ['voice assistant','trợ lý giọng nói','A voice assistant can set a timer.'],
-      ['charge a battery','sạc pin','Sunlight can help charge a battery.'],
-      ['test a design','thử nghiệm một thiết kế','The group met to test a design.']
-    ],
+    terms: [],
     questions: [
       ['The team _____ three prototypes so far.','has built','builds','is building','has build', 'So far nghĩa là cho đến hiện tại, nên dùng hiện tại hoàn thành. The team đi với has + built.'],
       ['We enjoy _____ new ideas in the workshop.','testing','to test','tested','tests', 'Sau enjoy, dùng động từ dạng -ing. Vì vậy chọn testing.']
