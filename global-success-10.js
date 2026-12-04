@@ -11,13 +11,7 @@ const units = [
   {
     title: 'Humans and the environment', translation: 'Con người và môi trường', target: 'Will, be going to và câu bị động',
     note: 'Dùng will cho quyết định ngay lúc nói và be going to cho dự định đã có. Dùng be + quá khứ phân từ để chuyển trọng tâm sang đối tượng chịu tác động.',
-    terms: [
-      ['reduce waste','giảm rác thải','We are going to reduce waste at the school fair.'],
-      ['single-use plastic','nhựa dùng một lần','Our class avoids single-use plastic.'],
-      ['reusable bag','túi có thể dùng lại','I always carry a reusable bag.'],
-      ['sort rubbish','phân loại rác','It takes only a minute to sort rubbish.'],
-      ['save electricity','tiết kiệm điện','Turn off the fan to save electricity.']
-    ],
+    terms: [],
     questions: [
       ['We bought the seedlings yesterday. We _____ them this Saturday.','are going to plant','are planted','planted','has planted', 'Việc mua cây giống hôm qua cho thấy kế hoạch trồng đã có từ trước. Với we, dùng are going to + plant.'],
       ['Empty cans _____ for recycling every Monday.','are collected','collect','are collecting','is collected', 'Vỏ lon được thu gom, và every Monday chỉ lịch lặp lại. Chủ ngữ số nhiều dùng are + collected.']
