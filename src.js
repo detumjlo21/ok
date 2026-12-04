@@ -82,7 +82,10 @@ function content({streak,xp,done}) {
     <div><span class="tile mint">${icon('zap')}</span><div><strong>${xp} XP</strong><small>Điểm kinh nghiệm</small></div></div>
     <div><span class="tile lilac">${icon('trophy')}</span><div><strong>${done}/${allLessons.length}</strong><small>Chủ đề đã luyện</small></div></div>
     </div>`;
-  if (page==='home') return `<div class="page-heading"><h1>Bài học lớp ${grade}</h1>${gradePicker()}</div>${lessonCards()}`;
+  if (page==='home') return `<div class="page-heading lesson-heading">
+    <div><h1>Bài học lớp ${grade}</h1>${gradePicker()}</div>
+    <img class="rabbit-mascot" src="/rabbit.webp" width="144" height="144" alt="Chú thỏ đeo kính đọc sách">
+  </div>${lessonCards()}`;
   if (page==='games') return `<div class="page-heading"><h1>Trò chơi</h1></div>${modeCards()}`;
   if (page==='pick') return `<button class="text-btn back" data-page="games">${icon('arrow-left')} Trò chơi</button><div class="page-heading"><h1>${modes[game.mode]}</h1>${gradePicker()}</div>${lessonCards(true)}`;
   if (page==='lesson') return `<button class="text-btn back" data-page="home">${icon('arrow-left')} Lớp ${grade}</button><div class="intro"><h1>${lesson.title}</h1><p>${lesson.description}</p></div>

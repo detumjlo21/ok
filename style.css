@@ -45,3 +45,24 @@ main{max-width:1000px;margin:auto;padding:32px 34px 55px}h1,h2,h3,p{margin:0}p{l
   .match-grid{gap:6px}
   .choice{padding:8px}
 }
+
+.lesson-heading{
+  flex-direction:row;
+  align-items:center;
+  padding:14px 24px;
+  background:#fbe6f0;
+  border:1px solid var(--border);
+  border-radius:16px;
+}
+.lesson-heading .grade-picker{margin-top:12px}
+.rabbit-mascot{
+  display:block;
+  width:clamp(86px,15vw,144px);
+  height:auto;
+  flex:none;
+  object-fit:contain;
+}
+@media(max-width:480px){
+  .lesson-heading{padding:13px;gap:8px}
+  .lesson-heading h1{font-size:clamp(21px,5.5vw,28px)}
+}
