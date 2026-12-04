@@ -5,6 +5,7 @@ import { globalSuccess10 } from './global-success-10';
 import { grammarQuestions } from './grammar';
 import { normalizeAnswer, practiceGames, speakEnglish } from './practice-games';
 import { renderUnitStudy, unitAudio, unitStudyCount, updateUnitStudy } from './unit-study';
+import { vocabularyDetails } from './vocabulary-details';
 import './style.css';
 
 const allLessons = [...globalSuccess10, ...supplementalLessons];
@@ -34,8 +35,8 @@ const readNotebook = () => {
     return new Set(Array.isArray(entries) ? entries : []);
   } catch { return new Set(); }
 };
-const wordBank = allLessons.flatMap(item=>item.items.map(([en,vi,example])=>({
-  key:JSON.stringify([item.id,en]), en, vi, example, lesson:item
+const wordBank = allLessons.flatMap(item=>item.items.map(([en,vi,example],index)=>({
+  key:JSON.stringify([item.id,en]), en, vi, example, lesson:item, ...vocabularyDetails[item.id][index]
 })));
 let vocabularyView='cards', vocabularySource=lessons[0].id, cardIndex=0, cardFlipped=false;
 let page = 'home', lesson = lessons[0], game, session, attempts = readLocal(), timer, syncError = '', authMode = 'login';
@@ -107,8 +108,9 @@ function textbookPath() {
           <span class="tile lilac">${icon(attempts.some(row=>row.lesson_id===review.id)?'check':'trophy')}</span><span class="lesson-card-copy"><small>Unit ${review.first}–${review.last}</small><strong>${review.title} · Ôn tập</strong></span>${icon('arrow-right')}</button>`:''}`;
       }).join('')}</section>`).join('')}
     <button class="lesson-card textbook-review" data-review><span class="tile mint">${icon('trophy')}</span><span class="lesson-card-copy"><small>10 Unit</small><strong>Ôn tập cuối lớp</strong></span>${icon('arrow-right')}</button>
-    <details class="supplemental"><summary>Bài bổ trợ trước đây</summary>
-    ${lessons.map((item,index)=>item.unit?'':`<button class="text-btn" data-lesson="${index}">${item.title}</button>`).join('')}</details>
+    <button class="lesson-card textbook-review" data-lesson="${lessons.findIndex(item=>item.id==='passive')}">
+      <span class="tile lilac">${icon('book-open')}</span><span class="lesson-card-copy"><small>Ngữ pháp</small><strong>Câu bị động</strong></span>${icon('arrow-right')}
+    </button>
   </section>`;
 }
 
@@ -182,6 +184,11 @@ function openFlashcards(source) {
   navigate('vocabulary');
 }
 
+function wordDetails(word) {
+  return `<span class="word-details"><span class="word-ipa" aria-label="Phiên âm Anh–Anh">/${escapeHTML(word.ipa)}/</span>
+    <span class="word-type">${escapeHTML(word.type)}</span></span>`;
+}
+
 function renderVocabulary() {
   const saved=readNotebook();
   const savedWords=wordBank.filter(word=>saved.has(word.key));
@@ -195,7 +202,7 @@ function renderVocabulary() {
     ${savedWords.length?`<button class="primary" data-vocab-saved>Ôn từ đã lưu ${icon('arrow-right')}</button>
       <ul class="notebook-list">${savedWords.map((word,index)=>`<li>
         <div><small>Lớp ${word.lesson.grade} · ${escapeHTML(word.lesson.title)}</small>
-          <strong lang="en">${escapeHTML(word.en)}</strong><p>${escapeHTML(word.vi)}</p>
+          <strong lang="en">${escapeHTML(word.en)}</strong>${wordDetails(word)}<p>${escapeHTML(word.vi)}</p>
           <p lang="en">${escapeHTML(word.example)}</p></div>
         <div class="notebook-actions">
           <button class="icon-btn" data-notebook-audio="${index}" aria-label="Nghe ${escapeHTML(word.en)}">${icon('volume-2')}</button>
@@ -217,6 +224,7 @@ function renderVocabulary() {
       <button class="flashcard" data-card-flip aria-label="${escapeHTML(cardFlipped?word.vi+'. '+word.example:word.en)}. ${cardFlipped?'Lật về mặt tiếng Anh':'Lật thẻ để xem nghĩa'}">
         <span class="flashcard-side">${cardFlipped?'Nghĩa và ví dụ':'Tiếng Anh'}</span>
         <strong lang="${cardFlipped?'vi':'en'}">${escapeHTML(cardFlipped?word.vi:word.en)}</strong>
+        ${wordDetails(word)}
         ${cardFlipped?`<span lang="en">${escapeHTML(word.example)}</span>`:''}
         <span class="flashcard-flip">${icon('rotate-ccw')} Lật thẻ</span>
       </button>
@@ -230,6 +238,25 @@ function renderVocabulary() {
       </div>
     </div>`:'<p class="empty">Bộ thẻ này đang trống. Chọn chủ đề khác để học.</p>'}
     <p id="vocab-status" role="status"></p>`;
+}
+
+function passiveGuide() {
+  return `<section class="panel passive-guide" aria-labelledby="passive-title">
+    <h2 id="passive-title">Cách đổi sang câu bị động</h2>
+    <ol>
+      <li>Đưa tân ngữ của câu chủ động lên làm chủ ngữ.</li>
+      <li>Chia <strong lang="en">be</strong> theo thì và chủ ngữ mới, rồi thêm quá khứ phân từ (V3).</li>
+      <li>Thêm <strong><span lang="en">by</span> + người hoặc vật thực hiện</strong> khi thông tin đó quan trọng.</li>
+    </ol>
+    <dl>
+      <dt>Hiện tại đơn · am/is/are + V3</dt><dd lang="en">Volunteers collect paper on Fridays. → Paper is collected on Fridays.</dd>
+      <dt>Quá khứ đơn · was/were + V3</dt><dd lang="en">Workers built the bridge in 2010. → The bridge was built in 2010.</dd>
+      <dt>Tương lai đơn · will be + V3</dt><dd lang="en">They will deliver the books tomorrow. → The books will be delivered tomorrow.</dd>
+      <dt>Động từ khuyết thiếu · can/should/must + be + V3</dt><dd lang="en">We can reuse these jars. → These jars can be reused.</dd>
+    </dl>
+    <p><strong>Tự luyện:</strong> Đổi câu <span lang="en">The school should invite all students.</span> sang câu bị động.</p>
+    <details><summary>Xem đáp án</summary><p lang="en">All students should be invited.</p></details>
+  </section>`;
 }
 
 function content({streak,xp,done}) {
@@ -250,6 +277,7 @@ function content({streak,xp,done}) {
     return `<button class="text-btn back" data-page="home">${icon('arrow-left')} Lớp ${grade}</button>
     <div class="intro"><h1>${lesson.unit?'Unit '+lesson.unit+' · ':''}${lesson.title}</h1>${lesson.unit?
       `<p>${lesson.translation}</p>`:`<p>${lesson.description}</p>`}</div>
+    ${lesson.id==='passive'?passiveGuide():''}
     ${lesson.unit?renderUnitStudy(lesson,vocabulary):vocabulary}
     <p id="speech-status" role="status"></p>
     <div class="actions"><button class="outline" data-lesson-flashcards>${icon('layers')} Học bằng flashcard</button>${lesson.unit?'':`<button class="primary" data-start="quiz">Làm bài kiểm tra ${icon('arrow-right')}</button>`}

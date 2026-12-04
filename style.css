@@ -126,8 +126,6 @@ main{max-width:1000px;margin:auto;padding:32px 34px 55px}h1,h2,h3,p{margin:0}p{l
 .unit-node{display:grid;place-items:center;width:44px;height:44px;border:1px solid #e6bad1;border-radius:50%;background:#fbeaf2;font-size:17px}
 .unit-steps button:hover .unit-node,.unit-node.completed{background:#963e68;color:#fff;border-color:#963e68}
 .textbook-review{width:100%;margin-bottom:14px}
-.supplemental summary{cursor:pointer;color:var(--accent)}
-.supplemental button{display:block;margin-top:8px}
 @media(max-width:380px){.unit-heading{flex-wrap:wrap}}
 
 .unit-study>p{margin-bottom:14px}
@@ -164,3 +162,14 @@ main{max-width:1000px;margin:auto;padding:32px 34px 55px}h1,h2,h3,p{margin:0}p{l
 .notebook-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;flex:none}
 #vocab-status{margin-top:10px}
 @media(max-width:420px){.notebook-actions{flex-direction:column}.flashcard{min-height:210px}}
+
+.word-details{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;color:var(--muted);font-size:13px}
+.flashcard .word-details{justify-content:center}
+.word-ipa{font-family:system-ui,sans-serif;color:var(--accent);overflow-wrap:anywhere}
+.word-type{font-size:11px;background:#fbe3ee;color:#713751;border-radius:8px;padding:4px 7px}
+.notebook-list .word-details{margin:5px 0}
+.passive-guide{margin-bottom:16px}
+.passive-guide li,.passive-guide dd{line-height:1.6}
+.passive-guide dt{font-weight:700}
+.passive-guide dd{margin:4px 0 12px}
+.passive-guide summary{cursor:pointer;color:var(--accent);font-weight:700}
