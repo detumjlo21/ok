@@ -84,7 +84,7 @@ function content({streak,xp,done}) {
     </div>`;
   if (page==='home') return `<div class="page-heading lesson-heading">
     <div><h1>Bài học lớp ${grade}</h1>${gradePicker()}</div>
-    <img class="rabbit-mascot" src="/rabbit-banner.webp" width="800" height="600" fetchpriority="high" alt="Chú thỏ đeo kính đọc sách">
+    <img class="rabbit-mascot" src="/rabbit-nth.webp" width="800" height="600" fetchpriority="high" alt="Chú thỏ đeo kính đọc sách, bên cạnh bong bóng chữ nth">
   </div>${lessonCards()}`;
   if (page==='games') return `<div class="page-heading"><h1>Trò chơi</h1></div>${modeCards()}`;
   if (page==='pick') return `<button class="text-btn back" data-page="games">${icon('arrow-left')} Trò chơi</button><div class="page-heading"><h1>${modes[game.mode]}</h1>${gradePicker()}</div>${lessonCards(true)}`;

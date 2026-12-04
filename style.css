@@ -63,6 +63,7 @@ main{max-width:1000px;margin:auto;padding:32px 34px 55px}h1,h2,h3,p{margin:0}p{l
   max-width:420px;
   height:auto;
   justify-self:end;
+  border-radius:14px;
   object-fit:contain;
 }
 @media(max-width:540px){
