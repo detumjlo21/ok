@@ -192,3 +192,11 @@ main{max-width:1000px;margin:auto;padding:32px 34px 55px}h1,h2,h3,p{margin:0}p{l
 .quiz-choice.wrong .answer-mark{background:#b93841}
 .quiz-feedback.with-reason{background:#fff7fb;border-left:3px solid #b86a91;border-radius:6px;padding:8px 12px}
 .quiz-feedback p{margin:3px 0}
+
+.tense-review{width:100%;margin-top:14px}
+.tense-guide h2{font-size:17px;margin:0 0 8px}
+.tense-guide h2:not(:first-child){margin-top:18px}
+.tense-guide dl{display:grid;gap:6px;margin:0 0 14px}
+.tense-guide dl>div{padding:9px 12px;background:#fff5fa;border-radius:8px}
+.tense-guide dt{color:var(--accent);font-weight:700;font-size:12px}
+.tense-guide dd{margin:4px 0 0;overflow-wrap:anywhere}

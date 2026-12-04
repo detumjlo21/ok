@@ -1,6 +1,6 @@
 # Học tiếng Anh cùng Nữ Thúy Hằng
 
-Web học Tiếng Anh lớp 10 với 10 Unit, 4 mốc Review theo mục lục Global Success và bài bổ trợ Câu bị động. Nội dung luyện tập được tự soạn cho từng Unit.
+Web học ngữ pháp Tiếng Anh lớp 10 với năm thì cơ bản, hai cấu trúc tương lai, bài ôn tổng hợp và bài bổ trợ Câu bị động. Trò chơi, flashcard và sổ tay hỗ trợ luyện tập.
 
 ## Chạy trên máy
 
