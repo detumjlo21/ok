@@ -51,10 +51,7 @@ main{max-width:1000px;margin:auto;padding:32px 34px 55px}h1,h2,h3,p{margin:0}p{l
   grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
   align-items:center;
   gap:20px;
-  padding:clamp(16px,3vw,34px);
-  background:radial-gradient(ellipse at 78% 55%,var(--pink-pale),var(--pink) 72%);
-  border:1px solid var(--border);
-  border-radius:20px;
+  padding-block:8px;
 }
 .lesson-heading .grade-picker{margin-top:14px}
 .rabbit-mascot{
@@ -69,8 +66,7 @@ main{max-width:1000px;margin:auto;padding:32px 34px 55px}h1,h2,h3,p{margin:0}p{l
 @media(max-width:540px){
   .lesson-heading{
     grid-template-columns:1fr;
-    gap:8px;
-    padding:16px;
+    gap:12px;
   }
   .rabbit-mascot{
     grid-row:1;
