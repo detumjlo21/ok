@@ -413,6 +413,16 @@ function answerPractice(correct, answer) {
   document.querySelector('[data-next]').focus();
 }
 
+function renderAnswer(text, index, position, correctAnswer, selected) {
+  const state = selected===null?'':index===correctAnswer?'correct':index===selected?'wrong':'';
+  const mark = state==='correct'?'✓':'×';
+  const label = state==='correct'?'Đáp án đúng':'Đáp án đã chọn: sai';
+  return `<button class="choice quiz-choice ${state}" data-answer="${index}" ${selected===null?'':'disabled'}>
+    <span class="answer-letter">${'ABCD'[position]}</span><span class="answer-text">${escapeHTML(text)}</span>
+    ${state?`<strong class="answer-mark" aria-hidden="true">${mark}</strong><span class="sr-only">${label}</span>`:''}
+  </button>`;
+}
+
 function renderGame() {
   if (['listen','sentence','memory'].includes(game.mode)) return renderPractice();
   const {mode, order, index, score, selected, choices, paired, left, seconds, feedback} = game;
@@ -427,8 +437,13 @@ function renderGame() {
     <progress max="${order.length}" value="${matching?paired.size:index+(selected!==null?1:0)}" aria-label="Tiến độ bài kiểm tra"></progress>
     ${matching?`<h2>Ghép từ với nghĩa tương ứng</h2><div class="match-grid"><div>${[0,1,2,3,4].map(i=>`<button class="choice ${left===i?'chosen':''} ${paired.has(i)?'correct':''}" data-left="${i}" ${paired.has(i)?'disabled':''} lang="en">${lesson.items[i][0]}</button>`).join('')}</div><div>${order.map(i=>`<button class="choice ${paired.has(i)?'correct':''}" data-right="${i}" ${paired.has(i)||left===null?'disabled':''}>${lesson.items[i][1]}</button>`).join('')}</div></div><p role="status">${feedback}</p>`:
     `<p class="prompt">${exercise?'Chọn đáp án để hoàn thành câu.':'Cụm từ này có nghĩa là gì?'}</p><h2 lang="en">${escapeHTML(question)}</h2>
-    <div class="answers">${choices.map((i,n)=>`<button class="choice ${selected===null?'':i===correctAnswer?'correct':i===selected?'wrong':''}" data-answer="${i}" ${selected===null?'':'disabled'}><span>${'ABCD'[n]}</span>${escapeHTML(answerOptions[i])}</button>`).join('')}</div>
-    <p role="status">${feedback}</p>${selected!==null?`<button class="primary" data-next>${index===order.length-1?'Xem kết quả':'Câu tiếp theo'} ${icon('arrow-right')}</button>`:''}`}</article>`;
+    <div class="answers">${choices.map((i,n)=>renderAnswer(answerOptions[i],i,n,correctAnswer,selected)).join('')}</div>
+    <div class="quiz-feedback ${game.reason?'with-reason':''}" role="status">
+      ${feedback?`<p>${escapeHTML(feedback)}</p>`:''}
+      ${game.reason?`<p><strong>Vì sao?</strong> ${escapeHTML(game.reason)}</p>`:''}
+      ${game.example?`<p lang="en">${escapeHTML(game.example)}</p>`:''}
+    </div>
+    ${selected!==null?`<button class="primary" data-next>${index===order.length-1?'Xem kết quả':'Câu tiếp theo'} ${icon('arrow-right')}</button>`:''}`}</article>`;
 }
 function setChoices() {
   const {lesson:source,itemIndex:answer} = currentQuestion();
@@ -661,7 +676,10 @@ app.addEventListener('click',async event=>{
     if (game.mode==='review') game.responses.push({question,correct});
     const answer=exercise?.answers[0] ?? source.items[current][1];
     game.feedback=correct?(game.retry?'Chính xác!':'Chính xác! +10 XP'):'Đáp án đúng là “'+answer+'”.';
-    if (exercise && !correct) game.feedback+=' '+exercise.prompt.replace('_____',answer);
+    if (!correct) {
+      game.reason=exercise?.explanation ?? `“${source.items[current][0]}” có nghĩa là “${answer}”. Nghĩa bạn chọn thuộc về “${source.items[game.selected][0]}”.`;
+      game.example=exercise?exercise.prompt.replace('_____',answer):source.items[current][2];
+    }
     render();
     document.querySelector('[data-next]').focus();
   }
@@ -670,6 +688,8 @@ app.addEventListener('click',async event=>{
     game.index++;
     game.selected=null;
     game.feedback='';
+    game.reason='';
+    game.example='';
     if (game.mode==='sentence') setupSentence();
     setChoices();
     render();

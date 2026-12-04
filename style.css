@@ -183,3 +183,12 @@ main{max-width:1000px;margin:auto;padding:32px 34px 55px}h1,h2,h3,p{margin:0}p{l
 .learning-progress progress::-moz-progress-bar,.study-progress::-moz-progress-bar{background:#a74875;border-radius:8px}
 .learning-progress small{display:block;margin-top:7px}
 .study-progress{margin-bottom:12px}
+
+.quiz-choice{display:flex;align-items:center;gap:8px}
+.quiz-choice .answer-letter{margin:0;flex:none}
+.quiz-choice .answer-text{padding:0;margin:0;background:transparent;font-weight:inherit;overflow-wrap:anywhere}
+.quiz-choice .answer-mark{display:grid;place-items:center;flex:0 0 30px;height:30px;margin-left:auto;border-radius:50%;color:#fff;font-size:23px;font-weight:800;line-height:1}
+.quiz-choice.correct .answer-mark{background:#237346}
+.quiz-choice.wrong .answer-mark{background:#b93841}
+.quiz-feedback.with-reason{background:#fff7fb;border-left:3px solid #b86a91;border-radius:6px;padding:8px 12px}
+.quiz-feedback p{margin:3px 0}
