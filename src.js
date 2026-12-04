@@ -60,7 +60,7 @@ const wordBank = vocabularyLessons.flatMap(item=>item.items.map(([en,vi,example]
   key:JSON.stringify([item.id,en]), en, vi, example, lesson:item, ...vocabularyDetails[item.id][index]
 })));
 let vocabularyView='cards', vocabularySource=vocabularyLessons[0].id, cardIndex=0, cardFlipped=false;
-let page = 'home', lesson = lessons[0], game, session, attempts = readLocal(), timer, syncError = '', authMode = 'login';
+let page = 'home', lesson = lessons[0], game, session, attempts = readLocal(), timer, authMode = 'login';
 const pendingPrefix = 'lingo-bloom-pending:';
 const pendingRows = userId => {
   const prefix = pendingPrefix + userId + ':';
@@ -68,7 +68,7 @@ const pendingRows = userId => {
     .filter(key => key.startsWith(prefix))
     .map(key => [key, JSON.parse(localStorage.getItem(key))]);
 };
-const nav = [['home','book-open','Bài học'],['games','gamepad-2','Trò chơi'],['vocabulary','notebook-pen','Từ vựng'],['reader','book-open','Đọc & tra từ'],['progress','chart-no-axes-column','Tiến độ']];
+const nav = [['home','book-open','Bài học'],['games','gamepad-2','Trò chơi'],['vocabulary','notebook-pen','Từ vựng'],['reader','book-open','Đọc & tra từ']];
 
 function navigate(next) {
   clearInterval(timer);
@@ -78,23 +78,6 @@ function navigate(next) {
   window.scrollTo(0,0);
 }
 
-function classAttempts() {
-  const ids=new Set([...[...lessons,...vocabularyLessons].map(item=>item.id),...textbookReviews.map(review=>review.id),'review-10',tenseReviewId]);
-  return attempts.filter(attempt=>ids.has(attempt.lesson_id));
-}
-
-const stats = () => {
-  const results=classAttempts();
-  const dates = new Set(results.map(a => new Date(a.completed_at).toLocaleDateString('vi-VN')));
-  const day = new Date();
-  if (!dates.has(day.toLocaleDateString('vi-VN'))) day.setDate(day.getDate()-1);
-  let streak = 0;
-  while (dates.has(day.toLocaleDateString('vi-VN'))) {
-    streak++;
-    day.setDate(day.getDate()-1);
-  }
-  return {streak, xp:results.reduce((sum,a)=>sum+a.score*10,0), done:lessons.filter(item=>results.some(a=>a.lesson_id===item.id)).length};
-};
 function lessonCards(play = false) {
   return '<div class="cards">' + lessons.map((l,index) => `
     <button class="lesson-card" ${play?'data-play':'data-lesson'}="${index}">
@@ -104,12 +87,6 @@ function lessonCards(play = false) {
     </button>`).join('') + '</div>';
 }
 const tenseReviewId='tense-review-10';
-
-const textbookReviews = [
-  {first:1,last:3}, {first:4,last:5}, {first:6,last:8}, {first:9,last:10}
-].map(({first,last},index)=>({
-  first,last,id:`gs10-review-${index+1}`,title:`Review ${index+1}`
-}));
 
 let examPractice;
 
@@ -171,74 +148,33 @@ function renderExam() {
     </article>`;
 }
 
-const pathSteps=[
-  {title:'Lý thuyết', icon:'book-open'},
-  {title:'Ví dụ', icon:'volume-2'},
-  {title:'Luyện nhanh', icon:'zap', mode:'quiz'},
-  {title:'Xếp câu', icon:'list-ordered', mode:'sentence'},
-  {title:'Kiểm tra', icon:'trophy', mode:'quiz'}
-];
-const pathTopics=[lessons.at(-1),...tenseLessons];
-const pathStorageKey='nth-grammar-path';
-let studyStep=null;
-
-function pathCompletion() {
-  try {
-    const stored=JSON.parse(localStorage.getItem(pathStorageKey) || '[]');
-    return new Set(Array.isArray(stored)?stored:[]);
-  } catch { return new Set(); }
+function studyProgress(completed) {
+  const total=lessons.length;
+  const done=lessons.filter(item=>completed.has(item.id)).length;
+  return `<div class="banner-progress">
+    <p><strong>Tiến độ học</strong> <span>${done}/${total} chủ đề · ${Math.round(done/total*100)}%</span></p>
+    <div class="progress-segments" role="progressbar" aria-label="Tiến độ học" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}" aria-valuetext="${done} trên ${total} chủ đề đã kiểm tra">
+      ${lessons.map((_,index)=>`<span aria-hidden="true" class="${index<done?'filled':''}"></span>`).join('')}
+    </div>
+  </div>`;
 }
 
-function completePathStep(step) {
-  const completed=pathCompletion();
-  completed.add(lesson.id+':'+step);
-  localStorage.setItem(pathStorageKey,JSON.stringify([...completed]));
-}
-
-function openPathStep(index, step) {
-  lesson=lessons[index];
-  const activity=pathSteps[step];
-  if (activity.mode) start(activity.mode,step);
-  else {
-    studyStep=step;
-    navigate('lesson');
-  }
-}
-
-function tensePath() {
-  const completed=pathCompletion();
-  const next=pathTopics.flatMap(item=>pathSteps.map((_,step)=>item.id+':'+step)).find(key=>!completed.has(key));
+function homeLessons() {
+  const completed=new Set(attempts.filter(attempt=>attempt.mode==='quiz').map(attempt=>attempt.lesson_id));
   const reviewDone=attempts.some(attempt=>attempt.lesson_id===tenseReviewId);
-  return `<section class="grammar-path" aria-labelledby="tense-title">
-    <div class="section-heading"><h1 id="tense-title">Lộ trình ngữ pháp</h1></div>
-    <div class="path-topics">${pathTopics.map((item,number)=>`<section class="path-topic" aria-labelledby="path-title-${number}">
-      <header class="path-topic-header"><span>Chủ đề ${number+1}</span><h3 id="path-title-${number}">${item.title}</h3><p lang="en">${item.english ?? 'Passive voice'}</p></header>
-      <ol class="path-nodes">${pathSteps.map((step,index)=>{
-        const key=item.id+':'+index;
-        const done=completed.has(key);
-        return `<li><button type="button" class="path-node ${done?'path-done':''} ${next===key?'path-current':''}" data-path-lesson="${lessons.indexOf(item)}" data-path-step="${index}" ${next===key?'aria-current="step"':''}>
-          <span class="path-circle">${icon(done?'check':step.icon)}</span><span>${step.title}</span>
-          ${done?'<span class="sr-only">Đã hoàn thành</span>':next===key?'<small>Bước tiếp theo</small>':''}
-        </button></li>`;
-      }).join('')}</ol>
-    </section>`).join('')}</div>
-    <div class="path-extras">
+  return `${studyProgress(completed)}
+    <section class="home-lessons" aria-labelledby="home-lessons-title">
+      <h1 class="sr-only" id="home-lessons-title">Bài học tiếng Anh lớp 10</h1>
+      <div class="cards">${[lessons.at(-1),...tenseLessons].map(item=>`<button class="lesson-card" data-lesson="${lessons.indexOf(item)}">
+        <span class="tile mint">${icon(completed.has(item.id)?'check':'book-open')}</span>
+        <span class="lesson-card-copy"><strong>${item.title}</strong><small lang="en">${item.english ?? 'Passive voice'}</small></span>${icon('arrow-right')}
+      </button>`).join('')}
       <button class="lesson-card" data-page="irregular"><span class="tile lilac">${icon('list')}</span><span class="lesson-card-copy"><strong>Động từ bất quy tắc</strong><small>V1 · V2 · V3</small></span>${icon('arrow-right')}</button>
       <button class="lesson-card" data-page="exam"><span class="tile lilac">${icon('clipboard-check')}</span><span class="lesson-card-copy"><strong>Ôn thi cuối kỳ 1</strong><small>Chia động từ · Viết lại · Xếp câu · Từ vựng</small></span>${icon('arrow-right')}</button>
-      <button class="lesson-card" data-review><span class="tile lilac">${icon(reviewDone?'check':'trophy')}</span><span class="lesson-card-copy"><strong>Ôn tập các thì</strong><small>10 câu · 7 chủ đề</small></span>${icon('arrow-right')}</button>
-    </div>
-  </section>`;
+      <button class="lesson-card" data-review><span class="tile lilac">${icon(reviewDone?'check':'trophy')}</span><span class="lesson-card-copy"><strong>Ôn tập các thì</strong><small>10 câu · 7 chủ đề</small></span>${icon('arrow-right')}</button></div>
+    </section>`;
 }
 
-function historyEntry(attempt) {
-  const item = [...lessons,...vocabularyLessons].find(item=>item.id===attempt.lesson_id);
-  const isReview = attempt.mode==='review';
-  const textbookReview=textbookReviews.find(review=>review.id===attempt.lesson_id);
-  const gradeNumber=isReview?grade:item?.grade;
-  const title = textbookReview?.title ?? (attempt.lesson_id===tenseReviewId?'Ôn tập các thì':isReview ? 'Ôn tập cuối lớp' : item?.title || 'Bài luyện tập');
-  const detail = isReview ? '' : (modes[attempt.mode] || modes.quiz)+' · ';
-  return `<article><span class="tile mint">${icon('check')}</span><div><strong>${title}</strong><small>${gradeNumber?'Lớp '+gradeNumber+' · ':''}${detail}${new Date(attempt.completed_at).toLocaleDateString('vi-VN')}</small></div><b>${attempt.score}/${attempt.total}</b></article>`;
-}
 function modeCards() {
   return `<div class="game-cards">${Object.entries(practiceGames).map(([mode,item])=>`
     <button class="mode-card" data-pick="${mode}">
@@ -248,13 +184,12 @@ function modeCards() {
     </button>`).join('')}</div>`;
 }
 function render() {
-  const {streak,xp,done} = stats();
-  const active = {lesson:'home',irregular:'home',exam:'home','exam-practice':'home',game:game?.mode==='review'||game?.pathStep!=null?'home':'games',result:game?.mode==='review'||game?.pathStep!=null?'home':'games',pick:'games'}[page] || page;
+  const active = {lesson:'home',irregular:'home',exam:'home','exam-practice':'home',game:game?.mode==='review'?'home':'games',result:game?.mode==='review'?'home':'games',pick:'games'}[page] || page;
   app.innerHTML = `<header class="topbar"><div class="topbar-inner">
     <button class="brand" data-page="home"><span>${icon('book-open')}</span><strong>${siteName}</strong></button>
     <nav aria-label="Điều hướng chính">${nav.map(([id,i,label])=>`<button class="${active===id?'active':''}" ${active===id?'aria-current="page"':''} data-page="${id}">${icon(i)}<span>${label}</span></button>`).join('')}</nav>
     <button class="account" data-page="auth">${icon('user-round')} <span>${session?'Tài khoản':'Đăng nhập'}</span></button>
-    </div></header><main id="content">${content({streak,xp,done})}</main>`;
+    </div></header><main id="content">${content()}</main>`;
 }
 function vocabularyCards() {
   const saved=readNotebook();
@@ -432,39 +367,31 @@ async function selectReaderWord(word) {
   panel.querySelector('[aria-live]').replaceWith(output.querySelector('[aria-live]'));
 }
 
-function content({streak,xp,done}) {
-  const metrics = `<div class="metrics">
-    <div><span class="tile peach">${icon('flame')}</span><div><strong>${streak} ngày</strong><small>Chuỗi ngày học</small></div></div>
-    <div><span class="tile mint">${icon('zap')}</span><div><strong>${xp} XP</strong><small>Điểm kinh nghiệm</small></div></div>
-    <div><span class="tile lilac">${icon('trophy')}</span><div><strong>${done}/${lessons.length}</strong><small>Chủ đề đã luyện</small></div></div>
-    </div>`;
+function content() {
   if (page==='home') return `<div class="lesson-heading">
     <img class="rabbit-mascot" src="/rabbit-nth.webp" width="800" height="600" fetchpriority="high" alt="Chú thỏ đeo kính đọc sách, bên cạnh bong bóng chữ nth">
-  </div>${tensePath()}`;
+  </div>${homeLessons()}`;
   if (page==='exam' || page==='exam-practice') return renderExam();
   if (page==='reader') return renderReader();
   if (page==='irregular') return irregularLesson();
   if (page==='games') return `<div class="page-heading"><h1>Trò chơi</h1></div>${modeCards()}`;
   if (page==='pick') return `<button class="text-btn back" data-page="games">${icon('arrow-left')} Trò chơi</button><div class="page-heading"><h1>${modes[game.mode]}</h1></div>${lessonCards(true)}`;
-  if (page==='lesson') return `<button class="text-btn back" data-page="home">${icon('arrow-left')} Lộ trình</button>
-    <div class="intro"><h1>${lesson.title}</h1><p>${studyStep===null?lesson.english ?? 'Passive voice':pathSteps[studyStep].title}</p></div>
-    ${studyStep!==1 ? (lesson.forms?`<article class="panel tense-guide">
+  if (page==='lesson') return `<button class="text-btn back" data-page="home">${icon('arrow-left')} Bài học</button>
+    <div class="intro"><h1>${lesson.title}</h1><p>${lesson.english ?? 'Passive voice'}</p></div>
+    ${lesson.forms?`<article class="panel tense-guide">
       <h2>Cách dùng</h2><p>${lesson.description}</p>
       <h2>Công thức</h2><dl>${['Khẳng định','Phủ định','Câu hỏi'].map((label,index)=>`<div><dt>${label}</dt><dd lang="en">${lesson.forms[index]}</dd></div>`).join('')}</dl>
       <p class="tense-tip">${lesson.tip}</p>
-    </article>`:passiveGuide()) : ''}
-    ${studyStep!==0 ? `<section><div class="section-heading"><h2>Ví dụ</h2></div><div class="words">${lesson.items.map(([en,vi,example],index)=>`<article>
+    </article>`:passiveGuide()}
+    <section><div class="section-heading"><h2>Ví dụ</h2></div><div class="words">${lesson.items.map(([en,vi,example],index)=>`<article>
       <button class="icon-btn" data-speak="${index}" aria-label="Nghe ví dụ ${index+1}">${icon('volume-2')}</button>
       <div><strong lang="en">${escapeHTML(example)}</strong><small>${escapeHTML(vi)}</small></div>
-    </article>`).join('')}</div></section>` : ''}
+    </article>`).join('')}</div></section>
     <p id="speech-status" role="status"></p>
-    <div class="actions">${studyStep===null?`<button class="primary" data-start="quiz">Làm bài kiểm tra ${icon('arrow-right')}</button>`:
-      `<button class="primary" data-study-finish>${studyStep===0?'Đã đọc · Xem ví dụ':'Đã học · Luyện nhanh'} ${icon('arrow-right')}</button>`}</div>`;
+    <div class="actions"><button class="primary" data-start="quiz">Làm bài kiểm tra ${icon('arrow-right')}</button></div>`;
   if (page==='vocabulary') return renderVocabulary();
   if (page==='game') return renderGame();
   if (page==='result') return renderResult();
-  if (page==='progress') return `<div class="intro"><h1>Tiến độ</h1><p>${session?'Kết quả được lưu vào tài khoản của bạn.':'Bạn đang học thử. Kết quả được lưu trên trình duyệt này.'}</p></div>${metrics}
-    ${syncError?`<p role="alert">${syncError} <button class="text-btn" data-sync>Thử lại</button></p>`:''}<section><div class="section-heading"><h2>Lịch sử luyện tập</h2></div><div class="words">${classAttempts().map(historyEntry).join('') || '<p class="empty">Hoàn thành bài kiểm tra hoặc trò chơi đầu tiên để xem điểm tại đây.</p>'}</div></section>`;
   return `<article class="panel auth"><h1>${session?'Tài khoản':authMode==='signup'?'Tạo tài khoản':'Đăng nhập'}</h1>
   ${session?`<p>${escapeHTML(session.user.email)}</p><button class="outline" data-logout>Đăng xuất</button>`:db?`<p>Lưu điểm và xem tiến độ trên các thiết bị.</p><form><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Mật khẩu<input name="password" type="password" autocomplete="${authMode==='signup'?'new-password':'current-password'}" minlength="6" required></label><button class="primary" type="submit">${authMode==='signup'?'Tạo tài khoản':'Đăng nhập'}</button></form><button class="text-btn" data-auth-toggle>${authMode==='signup'?'Đã có tài khoản? Đăng nhập':'Chưa có tài khoản? Đăng ký'}</button>`:'<p>Bản này đang chạy ở chế độ học thử.</p>'}
   <p id="auth-status" role="status"></p></article>`;
@@ -478,16 +405,15 @@ function renderResult() {
   }).join('') : '';
   return `<article class="panel result">
     <span class="tile mint">${icon('trophy')}</span><h1>${game.expired?'Hết giờ!':'Hoàn thành!'}</h1>
-    <p>${review?`${game.retry?'Luyện lại câu sai':modes.review} · Lớp ${grade}`:`${lesson.title} · ${game.pathStep===2?'Luyện nhanh':modes[game.mode]}`}</p>
+    <p>${review?`${game.retry?'Luyện lại câu sai':modes.review} · Lớp ${grade}`:`${lesson.title} · ${modes[game.mode]}`}</p>
     <div class="score">${game.score}/${game.order.length}</div>
     ${totals?`<ul class="review-totals" aria-label="Điểm theo chủ đề">${totals}</ul>`:''}
-    ${game.retry||game.pathStep===2?'':`<p>Bạn nhận được <strong>+${game.score*10} XP</strong>.</p>`}
+    ${game.retry?'':`<p>Bạn nhận được <strong>+${game.score*10} XP</strong>.</p>`}
     <p id="save-status" role="status">${game.saveStatus || ''}</p>
     <div class="actions">
       ${wrong?`<button class="primary" data-retry>Làm lại câu sai (${wrong})</button>`:''}
       ${review?`<button class="outline" data-review>Làm lại bài ôn tập</button>`:`<button class="primary" data-start="${game.mode}">Chơi lại</button>`}
-      ${game.pathStep!=null && game.pathStep<4?`<button class="primary" data-path-lesson="${lessons.indexOf(lesson)}" data-path-step="${game.pathStep+1}">Tiếp theo · ${pathSteps[game.pathStep+1].title}</button>`:''}
-      <button class="outline" data-page="home">Về lộ trình</button><button class="outline" data-page="progress">Xem tiến độ</button>
+      <button class="outline" data-page="home">Về bài học</button>
     </div>
   </article>`;
 }
@@ -559,7 +485,7 @@ function renderPractice() {
         `<span aria-hidden="true">?</span><span class="sr-only">Lật thẻ ${i+1}</span>`}</button>`;
     }).join('')}</div>
     ${flipped.length===2?'<button class="outline" data-cover-cards>Úp hai thẻ</button>':''}`;
-  return `<button class="text-btn back" data-page="${game.pathStep!=null?'home':'games'}">${icon('arrow-left')} ${game.pathStep!=null?'Lộ trình':'Trò chơi'}</button>
+  return `<button class="text-btn back" data-page="games">${icon('arrow-left')} Trò chơi</button>
     <div class="intro"><h1>${modes[mode]}</h1><p>${lesson.title}</p></div>
     <article class="panel game-panel"><div class="game-meta"><span>${memory?`Đã ghép ${progress}/5`:`Câu ${index+1}/5`}</span><span>${game.score*10} XP</span></div>
       <progress max="5" value="${progress}" aria-label="Tiến độ trò chơi"></progress>
@@ -602,8 +528,8 @@ function renderGame() {
   const question = exercise?.prompt ?? source.items[current][0];
   const answerOptions = exercise?.answers ?? source.items.map(item=>item[1]);
   const correctAnswer = exercise ? 0 : current;
-  return `<button class="text-btn back" data-page="${mode==='review'||game.pathStep!=null?'home':'games'}">${icon('arrow-left')} ${mode==='review'||game.pathStep!=null?'Lộ trình':'Trò chơi'}</button><div class="intro"><h1>${game.retry?'Luyện lại câu sai':game.pathStep===2?'Luyện nhanh':modes[mode]}</h1><p>${source.title}</p></div>
-    <article class="panel game-panel"><div class="game-meta"><span>${matching?`Đã ghép ${paired.size}/5`:`Câu ${index+1}/${order.length}`}</span><span>${mode==='sprint'?icon('timer')+` <b id="clock">${seconds}s</b>`:game.pathStep===2?`${score} câu đúng`:score*10+' XP'}</span></div>
+  return `<button class="text-btn back" data-page="${mode==='review'?'home':'games'}">${icon('arrow-left')} ${mode==='review'?'Bài học':'Trò chơi'}</button><div class="intro"><h1>${game.retry?'Luyện lại câu sai':modes[mode]}</h1><p>${source.title}</p></div>
+    <article class="panel game-panel"><div class="game-meta"><span>${matching?`Đã ghép ${paired.size}/5`:`Câu ${index+1}/${order.length}`}</span><span>${mode==='sprint'?icon('timer')+` <b id="clock">${seconds}s</b>`:score*10+' XP'}</span></div>
     <progress max="${order.length}" value="${matching?paired.size:index+(selected!==null?1:0)}" aria-label="Tiến độ bài kiểm tra"></progress>
     ${matching?`<h2>Ghép từ với nghĩa tương ứng</h2><div class="match-grid"><div>${[0,1,2,3,4].map(i=>`<button class="choice ${left===i?'chosen':''} ${paired.has(i)?'correct':''}" data-left="${i}" ${paired.has(i)?'disabled':''} lang="en">${lesson.items[i][0]}</button>`).join('')}</div><div>${order.map(i=>`<button class="choice ${paired.has(i)?'correct':''}" data-right="${i}" ${paired.has(i)||left===null?'disabled':''}>${lesson.items[i][1]}</button>`).join('')}</div></div><p role="status">${feedback}</p>`:
     `<p class="prompt">${exercise?'Chọn đáp án để hoàn thành câu.':'Cụm từ này có nghĩa là gì?'}</p><h2 lang="en">${escapeHTML(question)}</h2>
@@ -620,10 +546,10 @@ function setChoices() {
   if (grammarExercise(source,answer)) { game.choices = shuffle([0,1,2,3]); return; }
   game.choices = shuffle([answer,...shuffle([0,1,2,3,4].filter(i=>i!==answer)).slice(0,3)]);
 }
-function start(mode,pathStep=null) {
+function start(mode) {
   clearInterval(timer);
-  const order=['quiz','sprint'].includes(mode)?drawQuestions(lesson,pathStep===2?3:5,pathStep===2?'path-practice':'quiz'):shuffle(lesson.items.map((_,index)=>index));
-  game = {mode, pathStep, index:0, score:0, order, selected:null, seconds:30, feedback:'', paired:new Set(), misses:new Set(), left:null};
+  const order=['quiz','sprint'].includes(mode)?drawQuestions(lesson,5,'quiz'):shuffle(lesson.items.map((_,index)=>index));
+  game = {mode, index:0, score:0, order, selected:null, seconds:30, feedback:'', paired:new Set(), misses:new Set(), left:null};
   if (mode==='sentence') setupSentence();
   if (mode==='memory') {
     game.cards=shuffle(lesson.items.flatMap((_,index)=>[{index,side:0},{index,side:1}]));
@@ -642,7 +568,7 @@ function start(mode,pathStep=null) {
 }
 async function refresh() {
   const userId = session?.user.id;
-  if (!userId) { attempts=readLocal(); syncError=''; return; }
+  if (!userId) { attempts=readLocal(); return; }
   const rows = pendingRows(userId);
   for (const [storageKey,row] of rows) {
     if (session?.user.id!==userId) return;
@@ -652,7 +578,6 @@ async function refresh() {
   const {data,error} = await db.from('quiz_attempts').select('*').order('completed_at',{ascending:false});
   if (session?.user.id!==userId) return;
   const unsynced = pendingRows(userId).map(([,row])=>row);
-  syncError=error||unsynced.length ? 'Có kết quả chưa đồng bộ được với Supabase.' : '';
   if (!error) {
     const combined = new Map([...unsynced,...data].map(row=>[row.id,row]));
     attempts=[...combined.values()].sort((a,b)=>b.completed_at.localeCompare(a.completed_at));
@@ -662,8 +587,7 @@ async function finish(expired=false) {
   clearInterval(timer);
   game.expired=expired;
   const completed=game;
-  if (game.pathStep!=null) completePathStep(game.pathStep);
-  if (game.retry || game.pathStep===2) { navigate('result'); return; }
+  if (game.retry) { navigate('result'); return; }
   const row={id:crypto.randomUUID(),lesson_id:game.mode==='review'?tenseReviewId:lesson.id,
     mode:game.mode,score:game.score,total:game.order.length,completed_at:new Date().toISOString()};
   game.saveStatus=session?'Đang lưu kết quả…':'Đã lưu trên trình duyệt này.';
@@ -674,14 +598,14 @@ async function finish(expired=false) {
   navigate('result');
   if (session) {
     const userId=session.user.id;
+    attempts=[row,...attempts];
     const storageKey=pendingPrefix+userId+':'+row.id;
     localStorage.setItem(storageKey,JSON.stringify({...row,user_id:userId}));
     await refresh();
     completed.saveStatus=localStorage.getItem(storageKey)
-      ? 'Kết quả đang chờ đồng bộ. Bạn có thể thử lại ở trang Tiến độ.'
+      ? 'Kết quả đang chờ đồng bộ. Website sẽ thử lại khi bạn mở trang lần sau.'
       : 'Đã đồng bộ kết quả.';
     if (game===completed && page==='result') render();
-    if (page==='progress') render();
   }
 }
 app.addEventListener('change', event=>{
@@ -774,15 +698,10 @@ app.addEventListener('click',async event=>{
     (document.querySelector('[data-card-save]') ?? document.querySelector('[data-vocab-view="notebook"]')).focus();
     document.querySelector('#vocab-status').textContent=wasSaved?'Đã bỏ lưu từ.':'Đã thêm từ vào sổ tay.';
   }
-  if ('lesson' in d) { lesson=lessons[d.lesson]; studyStep=null; navigate('lesson'); }
-  if ('pathLesson' in d) openPathStep(Number(d.pathLesson),Number(d.pathStep));
-  if ('studyFinish' in d) {
-    completePathStep(studyStep);
-    openPathStep(lessons.indexOf(lesson),studyStep+1);
-  }
+  if ('lesson' in d) { lesson=lessons[d.lesson]; navigate('lesson'); }
   if (d.pick) { page='pick'; game={mode:d.pick}; render(); window.scrollTo(0,0); }
   if ('play' in d) { lesson=lessons[d.play]; start(game.mode); }
-  if (d.start) start(d.start,page==='result'?game.pathStep:null);
+  if (d.start) start(d.start);
   if ('review' in d) startReview();
   if ('retry' in d) startReview(game.responses.filter(response=>!response.correct).map(response=>response.question));
   if ('speak' in d) speakEnglish(lesson.items[d.speak][2],()=>{
@@ -839,7 +758,7 @@ app.addEventListener('click',async event=>{
     game.score+=Number(correct);
     if (game.mode==='review') game.responses.push({question,correct});
     const answer=exercise?.answers[0] ?? source.items[current][1];
-    game.feedback=correct?(game.retry||game.pathStep===2?'Chính xác!':'Chính xác! +10 XP'):'Đáp án đúng là “'+answer+'”.';
+    game.feedback=correct?(game.retry?'Chính xác!':'Chính xác! +10 XP'):'Đáp án đúng là “'+answer+'”.';
     if (!correct) {
       game.reason=exercise?.explanation ?? `“${source.items[current][0]}” có nghĩa là “${answer}”. Nghĩa bạn chọn thuộc về “${source.items[game.selected][0]}”.`;
       game.example=exercise?exercise.prompt.replace('_____',answer):source.items[current][2];
@@ -880,7 +799,6 @@ app.addEventListener('click',async event=>{
     if (error) document.querySelector('#auth-status').textContent='Chưa đăng xuất được. Hãy thử lại.';
     else { session=null; await refresh(); navigate('home'); }
   }
-  if ('sync' in d) { await refresh(); if (page==='progress') render(); }
 });
 app.addEventListener('submit', async event=>{
   event.preventDefault();
@@ -936,6 +854,6 @@ if (db) db.auth.onAuthStateChange((event,next)=>{
     await refresh();
     document.querySelector('.account span').textContent=session?'Tài khoản':'Đăng nhập';
     if (page==='home') render();
-    if (page==='progress' || (page==='auth' && event==='INITIAL_SESSION' && session)) render();
+    if (page==='auth' && event==='INITIAL_SESSION' && session) render();
   },0);
 });
