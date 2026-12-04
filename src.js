@@ -1,3 +1,4 @@
+import { lookupWord } from './reading-dictionary';
 import { semesterOne } from './semester-one';
 import { irregularVerbs } from './irregular-verbs';
 import { createClient } from '@supabase/supabase-js';
@@ -13,6 +14,20 @@ import './style.css';
 const grade=10;
 const vocabularyLessons=[...globalSuccess10,...supplementalLessons.filter(item=>item.grade===grade)];
 const lessons=[...tenseLessons,vocabularyLessons.find(item=>item.id==='passive')];
+const tenseHints = [
+  ['work','study','not eat','you / play','open'],
+  ['read','wait','play','not work','you / do'],
+  ['visit','go','not buy','she / call','be'],
+  ['sort','cook','wait','not listen','you / do'],
+  ['finish','see','since / for','since / for','not receive']
+];
+semesterOne.tenses.questions.push(...tenseLessons.slice(0,5).flatMap((item,index)=>item.exercises.map(
+  ({prompt,answers,explanation},question)=>[
+    prompt.replace('_____','_____ ('+tenseHints[index][question]+')'),
+    [answers[0]],explanation,item.title
+  ]
+)));
+
 const app = document.querySelector('#app');
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key } = import.meta.env;
 const db = url && key ? createClient(url, key) : null;
@@ -45,7 +60,7 @@ const pendingRows = userId => {
     .filter(key => key.startsWith(prefix))
     .map(key => [key, JSON.parse(localStorage.getItem(key))]);
 };
-const nav = [['home','book-open','Bài học'],['games','gamepad-2','Trò chơi'],['vocabulary','notebook-pen','Từ vựng'],['progress','chart-no-axes-column','Tiến độ']];
+const nav = [['home','book-open','Bài học'],['games','gamepad-2','Trò chơi'],['vocabulary','notebook-pen','Từ vựng'],['reader','book-open','Đọc & tra từ'],['progress','chart-no-axes-column','Tiến độ']];
 
 function navigate(next) {
   clearInterval(timer);
@@ -127,18 +142,19 @@ function renderExam() {
     <div class="score">${score}/${section.questions.length}</div>
     <div class="actions"><button class="primary" data-exam-kind="${kind}">Làm lại dạng này</button>
     <button class="outline" data-page="exam">Chọn dạng khác</button></div></article>`;
-  const [prompt,answers,reason]=section.questions[index];
+  const [prompt,answers,reason,hint]=section.questions[index];
   const ordering=kind==='order';
+  const multiple=kind==='vocabulary';
   return `${back}<div class="intro"><h1>${section.title}</h1><p>${section.intro}</p></div>
     <article class="panel exam-panel"><div class="game-meta"><span>Câu ${index+1}/${section.questions.length}</span></div>
-    <h2 lang="${ordering?'vi':'en'}">${escapeHTML(prompt)}</h2>
+    ${hint?`<p>${hint}</p>`:''}<h2 lang="${ordering?'vi':'en'}">${escapeHTML(prompt)}</h2>
     ${result===null?(ordering?`
       <ol class="exam-sequence" aria-label="Thứ tự đã chọn">${sequence.map(i=>`<li><button class="outline" data-exam-remove="${i}" lang="en">${escapeHTML(answers[i])}</button></li>`).join('')}</ol>
       <div class="exam-options">${choices.filter(i=>!sequence.includes(i)).map(i=>`<button class="outline" data-exam-add="${i}" lang="en">${escapeHTML(answers[i])}</button>`).join('')}</div>
       <button class="primary" data-exam-check ${sequence.length===answers.length?'':'disabled'}>Kiểm tra</button>`:
-      `<form class="practice-form" data-exam-text><label for="exam-answer">Câu trả lời</label>
+      ` ${multiple?`<div class="answers">${choices.map((choice,index)=>renderAnswer(answers[choice],choice,index,0,null,'data-exam-option')).join('')}</div>`:`<form class="practice-form" data-exam-text><label for="exam-answer">Câu trả lời</label>
         <input id="exam-answer" name="answer" lang="en" autocomplete="off" spellcheck="false" required>
-        <button class="primary" type="submit">Kiểm tra</button></form>`):`
+        <button class="primary" type="submit">Kiểm tra</button></form>`}`):`
       <div role="status" class="quiz-feedback with-reason"><p><strong>${result?'✓ Chính xác':'× Chưa đúng'}</strong></p>
       ${ordering?`<ol lang="en">${answers.map(line=>`<li>${escapeHTML(line)}</li>`).join('')}</ol>`:
         `<p lang="en">${escapeHTML(answers[0])}</p>`}
@@ -160,7 +176,7 @@ function tensePath() {
       <span class="tile lilac">${icon('list')}</span><span class="lesson-card-copy"><strong>Động từ bất quy tắc</strong><small>V1 · V2 · V3</small></span>${icon('arrow-right')}
     </button></div>
     <button class="lesson-card tense-review" data-page="exam">
-      <span class="tile lilac">${icon('clipboard-check')}</span><span class="lesson-card-copy"><strong>Ôn thi cuối kỳ 1</strong><small>Chia động từ · Viết lại câu · Xếp câu</small></span>${icon('arrow-right')}
+      <span class="tile lilac">${icon('clipboard-check')}</span><span class="lesson-card-copy"><strong>Ôn thi cuối kỳ 1</strong><small>Chia động từ · Viết lại · Xếp câu · Từ vựng</small></span>${icon('arrow-right')}
     </button>
     <button class="lesson-card tense-review" data-review>
       <span class="tile lilac">${icon(reviewDone?'check':'trophy')}</span>
@@ -316,6 +332,61 @@ app.addEventListener('input',event=>{
   document.querySelector('#verb-count').textContent=count?count+' động từ':'Không tìm thấy động từ phù hợp.';
 });
 
+let readingText='';
+let readingWord='';
+let readingResult=null;
+let readingRate=0.75;
+const englishWord=/[A-Za-z]+(?:[’'-][A-Za-z]+)*/g;
+
+function renderReader() {
+  let position=0;
+  const passage=Array.from(readingText.matchAll(englishWord),match=>{
+    const before=escapeHTML(readingText.slice(position,match.index));
+    position=match.index+match[0].length;
+    return before+`<button type="button" class="reader-word" data-reader-word="${escapeHTML(match[0])}">${escapeHTML(match[0])}</button>`;
+  }).join('')+escapeHTML(readingText.slice(position));
+  return `<div class="intro"><h1>Đọc &amp; tra từ</h1><p>Dán đoạn tiếng Anh, rồi bấm vào từ bạn muốn tra.</p></div>
+    <form class="reader-form" data-reader-form>
+      <label for="reader-text">Đoạn văn tiếng Anh</label>
+      <textarea id="reader-text" name="passage" rows="5" maxlength="6000" required>${escapeHTML(readingText)}</textarea>
+      <button class="primary" type="submit">Mở đoạn văn</button>
+    </form>
+    <small>Chỉ từ bạn bấm được gửi tới dịch vụ tra từ. Nghĩa dịch tự động có thể thay đổi theo ngữ cảnh.</small>
+    ${readingText?`<div class="reader-layout"><div class="reader-passage" lang="en">${passage}</div>
+      <div id="reader-lookup" class="panel reader-lookup" tabindex="-1">${renderLookup()}</div></div>`:''}`;
+}
+
+function renderLookup() {
+  if (!readingWord) return '<p>Bấm một từ trong đoạn văn để xem cách đọc và nghĩa.</p>';
+  const data=readingResult;
+  return `<h2 lang="en">${escapeHTML(readingWord)}</h2>
+    <div class="reader-audio">
+      <button class="icon-btn" data-reader-speak aria-label="Phát âm ${escapeHTML(readingWord)}">${icon('volume-2')}</button>
+      <label for="reader-rate">Tốc độ</label><select id="reader-rate">${[0.55,0.75,1].map(rate=>`<option value="${rate}" ${readingRate===rate?'selected':''}>${rate}×</option>`).join('')}</select>
+    </div>
+    <div aria-live="polite">${data?`
+      ${data.ipa?`<p><strong>IPA:</strong> ${escapeHTML(data.ipa)}</p>`:''}
+      ${data.type?`<p><strong>Từ loại:</strong> ${escapeHTML(data.type)}</p>`:''}
+      <p><strong>Nghĩa tiếng Việt:</strong> ${data.vietnamese?escapeHTML(data.vietnamese):'Chưa tìm thấy bản dịch.'}</p>
+      ${data.definition?`<p lang="en">${escapeHTML(data.definition)}</p>`:''}`:'<p>Đang tra từ…</p>'}</div>
+    <p id="reader-audio-status" role="status"></p>`;
+}
+
+async function selectReaderWord(word) {
+  readingWord=word;
+  readingResult=null;
+  const panel=document.querySelector('#reader-lookup');
+  panel.innerHTML=renderLookup();
+  if (matchMedia('(max-width: 720px)').matches) panel.scrollIntoView({block:'nearest'});
+  const entry=wordBank.find(item=>item.en.toLowerCase()===word.toLowerCase());
+  const result=entry?{ipa:'/'+entry.ipa+'/',type:entry.type,vietnamese:entry.vi}:await lookupWord(word);
+  if (!panel.isConnected || readingWord!==word) return;
+  readingResult=result;
+  const output=document.createElement('div');
+  output.innerHTML=renderLookup();
+  panel.querySelector('[aria-live]').replaceWith(output.querySelector('[aria-live]'));
+}
+
 function content({streak,xp,done}) {
   const metrics = `<div class="metrics">
     <div><span class="tile peach">${icon('flame')}</span><div><strong>${streak} ngày</strong><small>Chuỗi ngày học</small></div></div>
@@ -327,6 +398,7 @@ function content({streak,xp,done}) {
     <img class="rabbit-mascot" src="/rabbit-nth.webp" width="800" height="600" fetchpriority="high" alt="Chú thỏ đeo kính đọc sách, bên cạnh bong bóng chữ nth">
   </div>${tensePath()}`;
   if (page==='exam' || page==='exam-practice') return renderExam();
+  if (page==='reader') return renderReader();
   if (page==='irregular') return irregularLesson();
   if (page==='games') return `<div class="page-heading"><h1>Trò chơi</h1></div>${modeCards()}`;
   if (page==='pick') return `<button class="text-btn back" data-page="games">${icon('arrow-left')} Trò chơi</button><div class="page-heading"><h1>${modes[game.mode]}</h1></div>${lessonCards(true)}`;
@@ -450,11 +522,11 @@ function answerPractice(correct, answer) {
   document.querySelector('[data-next]').focus();
 }
 
-function renderAnswer(text, index, position, correctAnswer, selected) {
+function renderAnswer(text, index, position, correctAnswer, selected, attribute='data-answer') {
   const state = selected===null?'':index===correctAnswer?'correct':index===selected?'wrong':'';
   const mark = state==='correct'?'✓':'×';
   const label = state==='correct'?'Đáp án đúng':'Đáp án đã chọn: sai';
-  return `<button class="choice quiz-choice ${state}" data-answer="${index}" ${selected===null?'':'disabled'}>
+  return `<button class="choice quiz-choice ${state}" ${attribute}="${index}" ${selected===null?'':'disabled'}>
     <span class="answer-letter">${'ABCD'[position]}</span><span class="answer-text">${escapeHTML(text)}</span>
     ${state?`<strong class="answer-mark" aria-hidden="true">${mark}</strong><span class="sr-only">${label}</span>`:''}
   </button>`;
@@ -550,6 +622,7 @@ async function finish(expired=false) {
   }
 }
 app.addEventListener('change', event=>{
+  if (event.target.id==='reader-rate') readingRate=Number(event.target.value);
   if (event.target.id==='vocab-topic') {
     vocabularySource=event.target.value;
     cardIndex=0;
@@ -563,6 +636,11 @@ app.addEventListener('click',async event=>{
   const button=event.target.closest('button');
   if (!button || button.disabled) return;
   const d=button.dataset;
+  if (d.readerWord) selectReaderWord(d.readerWord);
+  if ('readerSpeak' in d) speakEnglish(readingWord,()=>{
+    const status=document.querySelector('#reader-audio-status');
+    if (status) status.textContent='Thiết bị này chưa phát được âm thanh.';
+  },readingRate);
   if (d.examKind) startExamPractice(d.examKind);
   if ('examAdd' in d || 'examRemove' in d) {
     if ('examAdd' in d) examPractice.sequence.push(Number(d.examAdd));
@@ -570,12 +648,13 @@ app.addEventListener('click',async event=>{
     render();
     document.querySelector('[data-exam-add], [data-exam-check]:enabled')?.focus();
   }
+  if ('examOption' in d) checkExamAnswer(Number(d.examOption)===0);
   if ('examCheck' in d) checkExamAnswer(examPractice.sequence.every((i,position)=>i===position));
   if ('examNext' in d) {
     examPractice.index++;
     if (examPractice.index<semesterOne[examPractice.kind].questions.length) resetExamQuestion();
     render();
-    document.querySelector('[data-exam-text] input, [data-exam-add], .result .primary')?.focus();
+    document.querySelector('[data-exam-text] input, [data-exam-add], [data-exam-option], .result .primary')?.focus();
   }
   if (d.page==='vocabulary') {
     if (!vocabularyLessons.some(item=>item.id===vocabularySource) && vocabularySource!=='saved') {
@@ -738,6 +817,14 @@ app.addEventListener('click',async event=>{
 app.addEventListener('submit', async event=>{
   event.preventDefault();
   const form=event.target;
+  if (form.matches('[data-reader-form]')) {
+    readingText=new FormData(form).get('passage').trim();
+    readingWord='';
+    readingResult=null;
+    render();
+    document.querySelector('[data-reader-word]')?.focus();
+    return;
+  }
   if (form.matches('[data-exam-text]')) {
     const value=normalizeExamAnswer(new FormData(form).get('answer'));
     const [,answers]=semesterOne[examPractice.kind].questions[examPractice.index];

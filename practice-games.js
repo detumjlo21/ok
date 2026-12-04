@@ -10,13 +10,14 @@ export function normalizeAnswer(value) {
   return value.toLowerCase().replace(/[’‘]/g,"'").replace(/[.,!?…;:]/g,'').replace(/\s+/g,' ').trim();
 }
 
-export function speakEnglish(text, onError) {
+export function speakEnglish(text, onError, rate = 1) {
   if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
     onError();
     return;
   }
   const utterance=new SpeechSynthesisUtterance(text);
   utterance.lang='en-GB';
+  utterance.rate=rate;
   utterance.onerror=event=>{
     if (!['canceled','interrupted'].includes(event.error)) onError();
   };

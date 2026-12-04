@@ -216,3 +216,15 @@ main{max-width:1000px;margin:auto;padding:32px 34px 55px}h1,h2,h3,p{margin:0}p{l
 .exam-sequence{padding-left:28px}
 .exam-sequence button,.exam-options button{width:100%;justify-content:flex-start;text-align:left}
 .exam-panel .primary:disabled{opacity:.55}
+
+.reader-form{display:grid;gap:8px;justify-items:start}
+.reader-form label{font-weight:700}
+.reader-form textarea{font:inherit;line-height:1.6;width:100%;max-width:720px;padding:10px;border:1px solid var(--border);border-radius:10px;color:inherit}
+.reader-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-top:16px;align-items:start}
+.reader-passage{padding:14px;background:#fff;border:1px solid var(--border);border-radius:14px;min-width:0;max-height:55vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:2}
+.reader-word{display:inline;font:inherit;padding:0 2px;border:0;border-radius:4px;background:transparent;color:#7d3559;text-decoration:underline;text-decoration-color:#c997b1;text-underline-offset:3px}
+.reader-word:hover,.reader-word:focus-visible{background:#fbe3ee}
+.reader-audio{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.reader-audio select{font:inherit;padding:6px;border:1px solid var(--border);border-radius:8px;background:#fff;color:inherit}
+.reader-lookup p{margin-top:5px;overflow-wrap:anywhere}
+@media(max-width:720px){.reader-layout{grid-template-columns:1fr}.reader-passage{max-height:38vh}}
