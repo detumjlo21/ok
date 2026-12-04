@@ -47,13 +47,7 @@ const units = [
   {
     title: 'Gender equality', translation: 'Bình đẳng giới', target: 'Bị động với động từ khuyết thiếu',
     note: 'Dùng can, should hoặc must + be + quá khứ phân từ khi muốn nêu khả năng, lời khuyên hoặc yêu cầu ở thể bị động.',
-    terms: [
-      ['equal opportunities','cơ hội bình đẳng','All pupils deserve equal opportunities.'],
-      ['gender stereotype','định kiến giới','The film challenges a common gender stereotype.'],
-      ['fair treatment','sự đối xử công bằng','Fair treatment matters in every workplace.'],
-      ['share responsibilities','chia sẻ trách nhiệm','Both leaders share responsibilities.'],
-      ['career choice','lựa chọn nghề nghiệp','Each student can make their own career choice.']
-    ],
+    terms: [],
     questions: [
       ['Every applicant should _____ fairly.','be treated','be treat','treated','being treated', 'Người nộp đơn là người được đối xử. Sau should, dùng dạng bị động be + treated.'],
       ['School rules must _____ equally to everyone.','be applied','applied','be apply','applying', 'Nội quy là thứ được áp dụng. Sau must, dùng be + quá khứ phân từ applied.']
@@ -62,13 +56,7 @@ const units = [
   {
     title: 'Viet Nam and international organisations', translation: 'Việt Nam và các tổ chức quốc tế', target: 'So sánh hơn và so sánh nhất',
     note: 'So sánh hai đối tượng với -er hoặc more và than. So sánh một đối tượng với cả nhóm bằng the + -est hoặc the most. Một số tính từ có dạng bất quy tắc.',
-    terms: [
-      ['member state','quốc gia thành viên','Each member state sent a delegate.'],
-      ['regional cooperation','hợp tác khu vực','Regional cooperation helps countries share knowledge.'],
-      ['international agreement','thỏa thuận quốc tế','The countries signed an international agreement.'],
-      ['development programme','chương trình phát triển','The organisation funds a development programme.'],
-      ['humanitarian aid','viện trợ nhân đạo','Local workers helped distribute humanitarian aid.']
-    ],
+    terms: [],
     questions: [
       ['This year’s meeting was _____ than last year’s.','more productive','most productive','productivest','more productiver', 'Than cho biết câu đang so sánh năm nay với năm ngoái. Với productive, dùng more để tạo so sánh hơn.'],
       ['Of the three proposals, this was _____ to carry out.','the easiest','easier than','the most easy than','more easier', 'Of the three proposals cho biết so sánh trong một nhóm ba đối tượng. Easy ở dạng so sánh nhất là the easiest.']
@@ -77,13 +65,7 @@ const units = [
   {
     title: 'New ways to learn', translation: 'Những cách học mới', target: 'Mệnh đề quan hệ',
     note: 'Dùng who cho người, which cho vật và whose để chỉ sở hữu. Mệnh đề quan hệ bổ sung được ngăn bằng dấu phẩy và không dùng that.',
-    terms: [
-      ['online course','khóa học trực tuyến','I took an online course during the holiday.'],
-      ['blended learning','học tập kết hợp','Our school uses blended learning twice a week.'],
-      ['digital notebook','sổ ghi chép điện tử','I keep my ideas in a digital notebook.'],
-      ['work at your own pace','học theo tốc độ của mình','This course lets you work at your own pace.'],
-      ['interactive quiz','bài trắc nghiệm tương tác','We made an interactive quiz for the class.']
-    ],
+    terms: [],
     questions: [
       ['The tutor, _____ joined last week, teaches online.','who','that','which','whose', 'The tutor chỉ người, và hai dấu phẩy đánh dấu mệnh đề quan hệ bổ sung. Dùng who trong mệnh đề này.'],
       ['I helped the student _____ laptop stopped working.','whose','who','which','whom', 'Chiếc laptop thuộc về học sinh, nên dùng whose đứng trước laptop để chỉ sở hữu.']
@@ -92,13 +74,7 @@ const units = [
   {
     title: 'Protecting the environment', translation: 'Bảo vệ môi trường', target: 'Câu tường thuật',
     note: 'Khi tường thuật lời nói ở quá khứ, có thể cần lùi thì, đổi đại từ và từ chỉ thời gian. Câu hỏi gián tiếp dùng trật tự chủ ngữ rồi đến động từ.',
-    terms: [
-      ['air pollution','ô nhiễm không khí','More trees alone cannot solve air pollution.'],
-      ['endangered species','loài có nguy cơ tuyệt chủng','The reserve protects several endangered species.'],
-      ['natural habitat','môi trường sống tự nhiên','Wetlands are a natural habitat for many birds.'],
-      ['protect biodiversity','bảo vệ đa dạng sinh học','Small nature reserves help protect biodiversity.'],
-      ['clean-up campaign','chiến dịch dọn vệ sinh','Our clean-up campaign attracted fifty volunteers.']
-    ],
+    terms: [],
     questions: [
       ['“I am planting trees now,” Nam said yesterday. Nam said he _____ trees then.','was planting','is planting','has planted','plants', 'Nam nói ở quá khứ. Tường thuật am planting thành was planting, đồng thời đổi now thành then.'],
       ['“Where do you recycle paper?” Lan asked me where _____.','I recycled paper','did I recycle paper','do I recycle paper','recycled I paper', 'Sau asked me where, câu hỏi gián tiếp dùng trật tự chủ ngữ + động từ: I recycled paper.']
@@ -107,13 +83,7 @@ const units = [
   {
     title: 'Ecotourism', translation: 'Du lịch sinh thái', target: 'Câu điều kiện loại 1 và loại 2',
     note: 'Dùng if + hiện tại đơn, will + động từ cho điều kiện có thể xảy ra. Dùng if + quá khứ đơn, would + động từ cho giả định ở hiện tại hoặc tương lai.',
-    terms: [
-      ['guided nature walk','chuyến đi bộ khám phá thiên nhiên có hướng dẫn','We joined a guided nature walk at dawn.'],
-      ['local guide','hướng dẫn viên địa phương','A local guide showed us the safest route.'],
-      ['stay on the trail','đi đúng đường mòn','Please stay on the trail to protect young plants.'],
-      ['minimise your impact','giảm tác động của bạn','Travel in small groups to minimise your impact.'],
-      ['support local businesses','ủng hộ các cơ sở kinh doanh địa phương','Visitors can support local businesses by buying local food.']
-    ],
+    terms: [],
     questions: [
       ['If we stay on the trail tomorrow, we _____ fewer plants.','will damage','would damage','damaged','have damaged', 'Việc đi đúng đường mòn ngày mai là điều kiện có thể xảy ra. Mệnh đề kết quả dùng will + damage.'],
       ['If I had more time, I _____ a nature reserve.','would visit','will visit','visit','had visited', 'If I had more time là giả định ở hiện tại, nên mệnh đề kết quả dùng would + visit.']
