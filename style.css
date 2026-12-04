@@ -200,3 +200,12 @@ main{max-width:1000px;margin:auto;padding:32px 34px 55px}h1,h2,h3,p{margin:0}p{l
 .tense-guide dl>div{padding:9px 12px;background:#fff5fa;border-radius:8px}
 .tense-guide dt{color:var(--accent);font-weight:700;font-size:12px}
 .tense-guide dd{margin:4px 0 0;overflow-wrap:anywhere}
+
+.verb-search{display:block;font-weight:700;margin-bottom:6px}
+.verb-search-input{width:min(100%,380px);padding:10px;border:1px solid var(--border);border-radius:8px;color:inherit;background:#fff}
+#verb-count{margin:7px 0}
+.verb-table{border:1px solid var(--border);border-radius:12px;overflow:auto;background:#fff}
+.verb-table table{width:100%;border-collapse:collapse;text-align:left}
+.verb-table th,.verb-table td{padding:8px;overflow-wrap:anywhere;border-bottom:1px solid var(--border)}
+.verb-table thead{background:#fbe3ee;color:#783451}
+.verb-table tbody tr:last-child>*{border-bottom:0}

@@ -1,3 +1,4 @@
+import { irregularVerbs } from './irregular-verbs';
 import { createClient } from '@supabase/supabase-js';
 import 'lucide-static/font/lucide.css';
 import { lessons as supplementalLessons } from './lessons';
@@ -86,31 +87,21 @@ const textbookReviews = [
   first,last,id:`gs10-review-${index+1}`,title:`Review ${index+1}`
 }));
 
-function classProgress(done, total, note = '') {
-  return `<div class="learning-progress">
-    <div class="learning-progress-label"><strong>Tiến độ lớp ${grade}</strong><span>${done}/${total} bước · ${Math.round(done/total*100)}%</span></div>
-    <progress max="${total}" value="${done}" aria-label="Tiến độ lớp ${grade}"></progress>
-    ${note?`<small>${note}</small>`:''}
-  </div>`;
-}
-
 function tensePath() {
   const completed=new Set(attempts.filter(attempt=>attempt.mode==='quiz').map(attempt=>attempt.lesson_id));
   const reviewDone=attempts.some(attempt=>attempt.lesson_id===tenseReviewId);
-  const done=tenseLessons.filter(item=>completed.has(item.id)).length+Number(reviewDone);
   return `<section aria-labelledby="tense-title">
-    <div class="section-heading"><h2 id="tense-title">Các thì và cách nói về tương lai</h2></div>
-    ${classProgress(done,tenseLessons.length+1,'Tính theo bài kiểm tra từng chủ đề và bài ôn tổng hợp.')}
-    <div class="cards">${tenseLessons.map((item,index)=>`<button class="lesson-card" data-lesson="${index}">
+    <div class="section-heading"><h2 id="tense-title">Bài học ngữ pháp</h2></div>
+    <div class="cards">${[lessons.at(-1),...tenseLessons].map(item=>`<button class="lesson-card" data-lesson="${lessons.indexOf(item)}">
       <span class="tile mint">${icon(completed.has(item.id)?'check':'book-open')}</span>
-      <span class="lesson-card-copy"><strong>${item.title}</strong><small lang="en">${item.english}</small></span>${icon('arrow-right')}
-    </button>`).join('')}</div>
+      <span class="lesson-card-copy"><strong>${item.title}</strong><small lang="en">${item.english ?? 'Passive voice'}</small></span>${icon('arrow-right')}
+    </button>`).join('')}
+    <button class="lesson-card" data-page="irregular">
+      <span class="tile lilac">${icon('list')}</span><span class="lesson-card-copy"><strong>Động từ bất quy tắc</strong><small>V1 · V2 · V3</small></span>${icon('arrow-right')}
+    </button></div>
     <button class="lesson-card tense-review" data-review>
       <span class="tile lilac">${icon(reviewDone?'check':'trophy')}</span>
       <span class="lesson-card-copy"><strong>Ôn tập các thì</strong><small>10 câu · 7 chủ đề</small></span>${icon('arrow-right')}
-    </button>
-    <button class="lesson-card tense-review" data-lesson="${tenseLessons.length}">
-      <span class="tile lilac">${icon('book-open')}</span><span class="lesson-card-copy"><strong>Câu bị động</strong><small>Bài bổ trợ</small></span>${icon('arrow-right')}
     </button>
   </section>`;
 }
@@ -134,7 +125,7 @@ function modeCards() {
 }
 function render() {
   const {streak,xp,done} = stats();
-  const active = {lesson:'home',game:game?.mode==='review'?'home':'games',result:game?.mode==='review'?'home':'games',pick:'games'}[page] || page;
+  const active = {lesson:'home',irregular:'home',game:game?.mode==='review'?'home':'games',result:game?.mode==='review'?'home':'games',pick:'games'}[page] || page;
   app.innerHTML = `<header class="topbar"><div class="topbar-inner">
     <button class="brand" data-page="home"><span>${icon('book-open')}</span><strong>${siteName}</strong></button>
     <nav aria-label="Điều hướng chính">${nav.map(([id,i,label])=>`<button class="${active===id?'active':''}" ${active===id?'aria-current="page"':''} data-page="${id}">${icon(i)}<span>${label}</span></button>`).join('')}</nav>
@@ -231,6 +222,35 @@ function passiveGuide() {
   </section>`;
 }
 
+function irregularLesson() {
+  return `<button class="text-btn back" data-page="home">${icon('arrow-left')} Bài học</button>
+    <div class="intro"><h1>Động từ bất quy tắc</h1>
+      <p><strong>V1</strong> là nguyên mẫu. <strong>V2</strong> dùng trong quá khứ đơn. <strong>V3</strong> dùng sau have/has trong hiện tại hoàn thành và sau be trong câu bị động.</p>
+      <p lang="en">I wrote a letter yesterday. · I have written a letter. · The letter was written yesterday.</p>
+      <p>V1 của <span lang="en">read</span> đọc /riːd/, còn V2 và V3 đọc /red/.</p></div>
+    <label class="verb-search" for="verb-search">Tìm động từ hoặc nghĩa tiếng Việt</label>
+    <input class="verb-search-input" id="verb-search" type="search" placeholder="Ví dụ: went, written, viết">
+    <p id="verb-count" role="status">${irregularVerbs.length} động từ</p>
+    <div class="verb-table"><table>
+      <thead><tr><th scope="col">V1</th><th scope="col">V2</th><th scope="col">V3</th><th scope="col">Nghĩa</th></tr></thead>
+      <tbody>${irregularVerbs.map(([base,past,participle,meaning])=>`<tr data-verb>
+        <th scope="row" lang="en">${base}</th><td lang="en">${past}</td><td lang="en">${participle}</td><td>${meaning}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+}
+const normalizeVerbSearch = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d');
+
+app.addEventListener('input',event=>{
+  if (event.target.id!=='verb-search') return;
+  const query=normalizeVerbSearch(event.target.value.trim());
+  let count=0;
+  document.querySelectorAll('[data-verb]').forEach(row=>{
+    row.hidden=![...row.cells].some(cell=>normalizeVerbSearch(cell.textContent).includes(query));
+    if (!row.hidden) count++;
+  });
+  document.querySelector('#verb-count').textContent=count?count+' động từ':'Không tìm thấy động từ phù hợp.';
+});
+
 function content({streak,xp,done}) {
   const metrics = `<div class="metrics">
     <div><span class="tile peach">${icon('flame')}</span><div><strong>${streak} ngày</strong><small>Chuỗi ngày học</small></div></div>
@@ -241,6 +261,7 @@ function content({streak,xp,done}) {
     <div><h1>Ngữ pháp tiếng Anh lớp ${grade}</h1></div>
     <img class="rabbit-mascot" src="/rabbit-nth.webp" width="800" height="600" fetchpriority="high" alt="Chú thỏ đeo kính đọc sách, bên cạnh bong bóng chữ nth">
   </div>${tensePath()}`;
+  if (page==='irregular') return irregularLesson();
   if (page==='games') return `<div class="page-heading"><h1>Trò chơi</h1></div>${modeCards()}`;
   if (page==='pick') return `<button class="text-btn back" data-page="games">${icon('arrow-left')} Trò chơi</button><div class="page-heading"><h1>${modes[game.mode]}</h1></div>${lessonCards(true)}`;
   if (page==='lesson') return `<button class="text-btn back" data-page="home">${icon('arrow-left')} Bài học</button>
