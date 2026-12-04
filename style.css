@@ -1,5 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
-:root{font-family:"Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);background:var(--pink-pale);font-size:14px;--pink:#f4c2c2;--pink-soft:#fbe1e1;--pink-pale:#fff4f4;--pink-surface:#fffafa;--pink-line:#e5adad;--pink-hover:#efb6b6;--pink-focus:#a64e56;--ink:#44282c;--accent:#783441;--accent-strong:#963e4d;--accent-deep:#762a38;--muted:#6e5053;--border:#efd5d5;--white:#fff}
+:root{font-family:"Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);background:var(--page-pink);font-size:14px;--pink:#ffbbc0;--page-pink:#fffbfc;--pink-soft:#fbe1e1;--pink-pale:#fff4f4;--pink-surface:#fffafa;--pink-line:#e5adad;--pink-hover:#efb6b6;--pink-focus:#a64e56;--ink:#44282c;--accent:#783441;--accent-strong:#963e4d;--accent-deep:#762a38;--muted:#6e5053;--border:#efd5d5;--white:#fff}
 *{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer}button:disabled{cursor:default}button:focus-visible,input:focus-visible{outline:3px solid var(--pink-focus);outline-offset:3px}
 i.icon{display:inline-flex;align-items:center;justify-content:center;line-height:1;font-size:1.25em}
 .brand{display:flex;align-items:center;color:var(--ink);letter-spacing:-.8px;font-size:21px;font-weight:800;border:0;background:none;padding:0 7px;white-space:nowrap}
