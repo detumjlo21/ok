@@ -27,6 +27,17 @@ const savedGrade = Number(localStorage.getItem(gradeKey));
 const requestedGrade=Number(new URLSearchParams(location.search).get('lop'));
 let grade=grades.includes(requestedGrade) ? requestedGrade : grades.includes(savedGrade) ? savedGrade : 1;
 let lessons = allLessons.filter(item=>item.grade===grade);
+const notebookKey = 'lingo-bloom-notebook';
+const readNotebook = () => {
+  try {
+    const entries = JSON.parse(localStorage.getItem(notebookKey) || '[]');
+    return new Set(Array.isArray(entries) ? entries : []);
+  } catch { return new Set(); }
+};
+const wordBank = allLessons.flatMap(item=>item.items.map(([en,vi,example])=>({
+  key:JSON.stringify([item.id,en]), en, vi, example, lesson:item
+})));
+let vocabularyView='cards', vocabularySource=lessons[0].id, cardIndex=0, cardFlipped=false;
 let page = 'home', lesson = lessons[0], game, session, attempts = readLocal(), timer, syncError = '', authMode = 'login';
 const pendingPrefix = 'lingo-bloom-pending:';
 const pendingRows = userId => {
@@ -35,7 +46,7 @@ const pendingRows = userId => {
     .filter(key => key.startsWith(prefix))
     .map(key => [key, JSON.parse(localStorage.getItem(key))]);
 };
-const nav = [['home','book-open','Bài học'],['games','gamepad-2','Trò chơi'],['progress','chart-no-axes-column','Tiến độ']];
+const nav = [['home','book-open','Bài học'],['games','gamepad-2','Trò chơi'],['vocabulary','notebook-pen','Từ vựng'],['progress','chart-no-axes-column','Tiến độ']];
 
 function navigate(next) {
   clearInterval(timer);
@@ -156,6 +167,71 @@ function render() {
 function gradePicker() {
   return `<div class="grade-picker"><label for="grade">Chọn lớp</label><select id="grade">${grades.map(value=>`<option value="${value}" ${value===grade?'selected':''}>Lớp ${value}</option>`).join('')}</select></div>`;
 }
+function vocabularyCards() {
+  const saved=readNotebook();
+  return vocabularySource==='saved'
+    ? wordBank.filter(word=>saved.has(word.key))
+    : wordBank.filter(word=>word.lesson.id===vocabularySource);
+}
+
+function openFlashcards(source) {
+  vocabularyView='cards';
+  vocabularySource=source;
+  cardIndex=0;
+  cardFlipped=false;
+  navigate('vocabulary');
+}
+
+function renderVocabulary() {
+  const saved=readNotebook();
+  const savedWords=wordBank.filter(word=>saved.has(word.key));
+  const notebook=vocabularyView==='notebook';
+  const tabs=`<div class="vocab-tabs" role="group" aria-label="Cách học từ vựng">
+    <button class="outline" data-vocab-view="cards" aria-pressed="${!notebook}">Flashcard</button>
+    <button class="outline" data-vocab-view="notebook" aria-pressed="${notebook}">Sổ tay (${savedWords.length})</button>
+  </div>`;
+  if (notebook) return `<div class="page-heading"><h1>Từ vựng</h1></div>${tabs}
+    <p class="vocab-note">Từ đã lưu được giữ trên trình duyệt này.</p>
+    ${savedWords.length?`<button class="primary" data-vocab-saved>Ôn từ đã lưu ${icon('arrow-right')}</button>
+      <ul class="notebook-list">${savedWords.map((word,index)=>`<li>
+        <div><small>Lớp ${word.lesson.grade} · ${escapeHTML(word.lesson.title)}</small>
+          <strong lang="en">${escapeHTML(word.en)}</strong><p>${escapeHTML(word.vi)}</p>
+          <p lang="en">${escapeHTML(word.example)}</p></div>
+        <div class="notebook-actions">
+          <button class="icon-btn" data-notebook-audio="${index}" aria-label="Nghe ${escapeHTML(word.en)}">${icon('volume-2')}</button>
+          <button class="icon-btn" data-notebook-remove="${index}" aria-label="Bỏ lưu ${escapeHTML(word.en)}">${icon('bookmark-minus')}</button>
+        </div>
+      </li>`).join('')}</ul>`:'<p class="empty">Sổ tay chưa có từ nào. Bấm «Lưu từ» bên dưới một flashcard để thêm từ bạn muốn ôn.</p>'}
+    <p id="vocab-status" role="status"></p>`;
+  const cards=vocabularyCards();
+  const word=cards[cardIndex];
+  return `<div class="page-heading"><h1>Từ vựng</h1></div>${tabs}
+    <div class="vocab-controls">${gradePicker()}<label for="vocab-topic">Chủ đề</label>
+      <select id="vocab-topic">
+        ${lessons.map(item=>`<option value="${item.id}" ${vocabularySource===item.id?'selected':''}>${item.unit?'Unit '+item.unit+' · ':''}${escapeHTML(item.title)}</option>`).join('')}
+        ${savedWords.length?`<option value="saved" ${vocabularySource==='saved'?'selected':''}>Từ đã lưu</option>`:''}
+      </select>
+    </div>
+    ${word?`<div class="flashcard-deck">
+      <p class="flashcard-count" aria-live="polite">Thẻ ${cardIndex+1}/${cards.length}</p>
+      <button class="flashcard" data-card-flip aria-label="${escapeHTML(cardFlipped?word.vi+'. '+word.example:word.en)}. ${cardFlipped?'Lật về mặt tiếng Anh':'Lật thẻ để xem nghĩa'}">
+        <span class="flashcard-side">${cardFlipped?'Nghĩa và ví dụ':'Tiếng Anh'}</span>
+        <strong lang="${cardFlipped?'vi':'en'}">${escapeHTML(cardFlipped?word.vi:word.en)}</strong>
+        ${cardFlipped?`<span lang="en">${escapeHTML(word.example)}</span>`:''}
+        <span class="flashcard-flip">${icon('rotate-ccw')} Lật thẻ</span>
+      </button>
+      <div class="actions flashcard-actions">
+        <button class="outline" data-card-audio>${icon('volume-2')} Nghe</button>
+        <button class="outline" data-card-save aria-pressed="${saved.has(word.key)}">${icon('bookmark')} ${saved.has(word.key)?'Đã lưu':'Lưu từ'}</button>
+      </div>
+      <div class="flashcard-nav">
+        <button class="outline" data-card-move="-1" ${cardIndex===0?'disabled':''}>${icon('arrow-left')} Thẻ trước</button>
+        <button class="primary" data-card-move="1" ${cardIndex===cards.length-1?'disabled':''}>Thẻ sau ${icon('arrow-right')}</button>
+      </div>
+    </div>`:'<p class="empty">Bộ thẻ này đang trống. Chọn chủ đề khác để học.</p>'}
+    <p id="vocab-status" role="status"></p>`;
+}
+
 function content({streak,xp,done}) {
   const metrics = `<div class="metrics">
     <div><span class="tile peach">${icon('flame')}</span><div><strong>${streak} ngày</strong><small>Chuỗi ngày học</small></div></div>
@@ -176,9 +252,10 @@ function content({streak,xp,done}) {
       `<p>${lesson.translation}</p>`:`<p>${lesson.description}</p>`}</div>
     ${lesson.unit?renderUnitStudy(lesson,vocabulary):vocabulary}
     <p id="speech-status" role="status"></p>
-    <div class="actions">${lesson.unit?'':`<button class="primary" data-start="quiz">Làm bài kiểm tra ${icon('arrow-right')}</button>`}
+    <div class="actions"><button class="outline" data-lesson-flashcards>${icon('layers')} Học bằng flashcard</button>${lesson.unit?'':`<button class="primary" data-start="quiz">Làm bài kiểm tra ${icon('arrow-right')}</button>`}
     ${Object.entries(practiceGames).map(([mode,item])=>`<button class="outline" data-start="${mode}">${icon(item.icon)} ${item.title}</button>`).join('')}</div>`;
   }
+  if (page==='vocabulary') return renderVocabulary();
   if (page==='game') return renderGame();
   if (page==='result') return renderResult();
   if (page==='progress') return `<div class="intro"><h1>Tiến độ</h1><p>${session?'Kết quả được lưu vào tài khoản của bạn.':'Bạn đang học thử. Kết quả được lưu trên trình duyệt này.'}</p></div>${metrics}
@@ -378,6 +455,14 @@ async function finish(expired=false) {
   }
 }
 app.addEventListener('change', event=>{
+  if (event.target.id==='vocab-topic') {
+    vocabularySource=event.target.value;
+    cardIndex=0;
+    cardFlipped=false;
+    render();
+    document.querySelector('#vocab-topic').focus();
+    return;
+  }
   if (event.target.matches('[data-study-step]')) {
     updateUnitStudy(lesson,Number(event.target.dataset.studyStep),event.target.checked);
     document.querySelector('#study-count').textContent=unitStudyCount(lesson)+'/8 chặng';
@@ -395,6 +480,11 @@ app.addEventListener('change', event=>{
   localStorage.setItem(gradeKey,String(grade));
   lessons=allLessons.filter(item=>item.grade===grade);
   lesson=lessons[0];
+  if (page==='vocabulary') {
+    vocabularySource=lesson.id;
+    cardIndex=0;
+    cardFlipped=false;
+  }
   render();
   document.querySelector('#grade').focus();
 });
@@ -402,7 +492,62 @@ app.addEventListener('click',async event=>{
   const button=event.target.closest('button');
   if (!button || button.disabled) return;
   const d=button.dataset;
-  if (d.page) navigate(d.page);
+  if (d.page==='vocabulary') {
+    if (!lessons.some(item=>item.id===vocabularySource) && vocabularySource!=='saved') {
+      vocabularySource=lessons[0].id;
+      cardIndex=0;
+      cardFlipped=false;
+    }
+    navigate('vocabulary');
+  } else if (d.page) navigate(d.page);
+  if ('lessonFlashcards' in d) openFlashcards(lesson.id);
+  if (d.vocabView) {
+    vocabularyView=d.vocabView;
+    if (vocabularySource==='saved' && vocabularyCards().length===0) {
+      vocabularySource=lessons[0].id;
+      cardIndex=0;
+      cardFlipped=false;
+    }
+    render();
+    document.querySelector(`[data-vocab-view="${vocabularyView}"]`).focus();
+  }
+  if ('vocabSaved' in d) {
+    openFlashcards('saved');
+    document.querySelector('[data-card-flip]').focus();
+  }
+  if ('cardFlip' in d || 'cardMove' in d) {
+    if ('cardFlip' in d) cardFlipped=!cardFlipped;
+    else {
+      cardIndex+=Number(d.cardMove);
+      cardFlipped=false;
+    }
+    render();
+    document.querySelector('[data-card-flip]').focus();
+  }
+  if ('cardAudio' in d || 'notebookAudio' in d) {
+    const saved=readNotebook();
+    const word='cardAudio' in d ? vocabularyCards()[cardIndex] : wordBank.filter(item=>saved.has(item.key))[d.notebookAudio];
+    speakEnglish(word.en,()=>{
+      const status=document.querySelector('#vocab-status');
+      if (status) status.textContent='Chưa phát được âm thanh trên trình duyệt này.';
+    });
+  }
+  if ('cardSave' in d || 'notebookRemove' in d) {
+    const saved=readNotebook();
+    const word='cardSave' in d ? vocabularyCards()[cardIndex] : wordBank.filter(item=>saved.has(item.key))[d.notebookRemove];
+    const wasSaved=saved.has(word.key);
+    if (wasSaved) saved.delete(word.key);
+    else saved.add(word.key);
+    localStorage.setItem(notebookKey,JSON.stringify([...saved]));
+    if (vocabularySource==='saved') {
+      if (vocabularyCards().length===0) vocabularySource=lessons[0].id;
+      cardIndex=Math.max(0,Math.min(cardIndex,vocabularyCards().length-1));
+      cardFlipped=false;
+    }
+    render();
+    (document.querySelector('[data-card-save]') ?? document.querySelector('[data-vocab-view="notebook"]')).focus();
+    document.querySelector('#vocab-status').textContent=wasSaved?'Đã bỏ lưu từ.':'Đã thêm từ vào sổ tay.';
+  }
   if ('lesson' in d) { lesson=lessons[d.lesson]; navigate('lesson'); }
   if (d.pick) { page='pick'; game={mode:d.pick}; render(); window.scrollTo(0,0); }
   if ('play' in d) { lesson=lessons[d.play]; start(game.mode); }
