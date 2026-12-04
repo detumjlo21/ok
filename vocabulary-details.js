@@ -2,6 +2,7 @@
 const types = {
   n:'noun · danh từ', np:'noun phrase · cụm danh từ',
   v:'verb · động từ', vp:'verb phrase · cụm động từ',
+  adv:'adverb · trạng từ', nv:'noun / verb · danh từ / động từ',
   adj:'adjective · tính từ', ap:'adjective phrase · cụm tính từ',
   prep:'preposition · giới từ', pp:'prepositional phrase · cụm giới từ',
   conj:'conjunction · liên từ', interj:'interjection · thán từ',
@@ -65,7 +66,24 @@ const unitWords = [
     ['responsibility','n','rɪˌspɒnsəˈbɪləti','trách nhiệm','Feeding the cat is my responsibility.'],
     ['grateful','adj','ˈɡreɪtfəl','biết ơn','I am grateful for my parents’ advice.'],
     ['character','n','ˈkærəktə','tính cách','Keeping promises is part of building good character.'],
-    ['family values','np','ˈfæməli ˈvæljuːz','các giá trị gia đình','Honesty is one of our family values.']
+    ['family values','np','ˈfæməli ˈvæljuːz','các giá trị gia đình','Honesty is one of our family values.'],
+    ['benefit','n','ˈbenɪfɪt','lợi ích','One benefit of sharing chores is that everyone has more free time.'],
+    ['bond','n','bɒnd','mối gắn bó, sự kết nối','Cooking together helps build a close bond between us.'],
+    ['cheer up','vp','tʃɪər ˈʌp','vui lên hoặc làm ai đó vui lên','We made a card to cheer up our sister.'],
+    ['damage','v','ˈdæmɪdʒ','làm hư hỏng','Too much water can damage the wooden table.'],
+    ['gratitude','n','ˈɡrætɪtjuːd','lòng biết ơn','I wrote a note to show my gratitude.'],
+    ['grocery','n','ˈɡrəʊsəri','cửa hàng thực phẩm, tạp hóa; thực phẩm và hàng tạp hóa thường dùng dạng groceries','We bought fresh bread at the local grocery.'],
+    ['heavy lifting','np','ˌhevi ˈlɪftɪŋ','việc mang vác nặng','We asked a neighbour to help with the heavy lifting.'],
+    ['laundry','n','ˈlɔːndri','quần áo cần giặt hoặc đã giặt; việc giặt giũ','Please put your dirty laundry in the basket.'],
+    ['manner','n','ˈmænə','cách cư xử, tác phong; manners là phép lịch sự','She spoke to the children in a calm manner.'],
+    ['routine','n','ruːˈtiːn','thói quen, những việc làm thường ngày','Setting the table is part of our evening routine.'],
+    ['rubbish','n','ˈrʌbɪʃ','rác thải','I take out the rubbish after dinner.'],
+    ['spotlessly','adv','ˈspɒtləsli','sạch không một vết bẩn','My brother left the kitchen spotlessly clean.'],
+    ['strengthen','v','ˈstreŋθən','củng cố, làm bền chặt hơn','Family meals can strengthen the bond between parents and children.'],
+    ['support','nv','səˈpɔːt','sự hỗ trợ; hỗ trợ, ủng hộ','My parents support me, and I’m grateful for their support.'],
+    ['truthful','adj','ˈtruːθfəl','trung thực, nói đúng sự thật','My parents encourage me to be truthful about my mistakes.'],
+    ['value','n','ˈvæljuː','giá trị','Honesty is an important value in our home.'],
+    ['washing-up','n','ˌwɒʃɪŋ ˈʌp','việc rửa bát đĩa hoặc bát đĩa cần rửa','There was a lot of washing-up after the family dinner.']
   ],
   [
     ['carbon footprint','np','ˌkɑːbən ˈfʊtprɪnt','lượng khí thải carbon do hoạt động tạo ra','Cycling to school can reduce your carbon footprint.'],
