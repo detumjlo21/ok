@@ -9,7 +9,7 @@ import { globalSuccess10 } from './global-success-10';
 import { grammarQuestions } from './grammar';
 import { normalizeAnswer, practiceGames, speakEnglish } from './practice-games';
 import { tenseLessons } from './tense-lessons';
-import { vocabularyDetails } from './vocabulary-details';
+import { extraVocabulary, vocabularyDetails } from './vocabulary-details';
 import './style.css';
 
 const grade=10;
@@ -56,10 +56,11 @@ const readNotebook = () => {
     return new Set(Array.isArray(entries) ? entries : []);
   } catch { return new Set(); }
 };
-const wordBank = vocabularyLessons.flatMap(item=>item.items.map(([en,vi,example],index)=>({
-  key:JSON.stringify([item.id,en]), en, vi, example, lesson:item, ...vocabularyDetails[item.id][index]
-})));
-let vocabularyView='cards', vocabularySource=vocabularyLessons[0].id, cardIndex=0, cardFlipped=false;
+const wordBank = vocabularyLessons.flatMap(lesson=>[
+  ...lesson.items.map(([en,vi,example],index)=>({ en, vi, example, ...vocabularyDetails[lesson.id][index] })),
+  ...(extraVocabulary[lesson.unit-1] ?? [])
+].map(word=>({ ...word, key:JSON.stringify([lesson.id,word.en]), lesson })));
+let vocabularyView='list', vocabularySource=vocabularyLessons[0].id, cardIndex=0, cardFlipped=false;
 let page = 'home', lesson = lessons[0], game, session, attempts = readLocal(), timer, authMode = 'login';
 const pendingPrefix = 'lingo-bloom-pending:';
 const pendingRows = userId => {
@@ -257,36 +258,55 @@ function wordDetails(word) {
     <span class="word-type">${escapeHTML(word.type)}</span></span>`;
 }
 
+function renderWordList(words,saved,showTopic=false) {
+  return `<ul class="notebook-list">${words.map(word=>{
+    const index=wordBank.indexOf(word);
+    const isSaved=saved.has(word.key);
+    return `<li>
+      <div>
+        ${showTopic?`<small>${word.lesson.unit?`Unit ${word.lesson.unit} · `:''}${escapeHTML(word.lesson.title)}</small>`:''}
+        <strong lang="en">${escapeHTML(word.en)}</strong>
+        ${wordDetails(word)}
+        <p>${escapeHTML(word.vi)}</p><p lang="en">${escapeHTML(word.example)}</p>
+      </div>
+      <div class="notebook-actions">
+        <button class="icon-btn" data-word-audio="${index}" aria-label="Nghe chậm ${escapeHTML(word.en)}">${icon('volume-2')}</button>
+        <button class="icon-btn" data-word-save="${index}" aria-pressed="${isSaved}" aria-label="Lưu từ ${escapeHTML(word.en)} vào sổ tay">${icon(isSaved?'bookmark-minus':'bookmark')}</button>
+      </div>
+    </li>`;
+  }).join('')}</ul>`;
+}
+
 function renderVocabulary() {
   const saved=readNotebook();
   const savedWords=wordBank.filter(word=>saved.has(word.key));
   const notebook=vocabularyView==='notebook';
+  const list=vocabularyView==='list';
   const tabs=`<div class="vocab-tabs" role="group" aria-label="Cách học từ vựng">
-    <button class="outline" data-vocab-view="cards" aria-pressed="${!notebook}">Flashcard</button>
+    <button class="outline" data-vocab-view="list" aria-pressed="${list}">Danh sách</button>
+    <button class="outline" data-vocab-view="cards" aria-pressed="${vocabularyView==='cards'}">Flashcard</button>
     <button class="outline" data-vocab-view="notebook" aria-pressed="${notebook}">Sổ tay (${savedWords.length})</button>
   </div>`;
-  if (notebook) return `<div class="page-heading"><h1>Từ vựng</h1></div>${tabs}
+  const heading=`<div class="page-heading"><h1>Từ vựng</h1></div>${tabs}`;
+  const status='<p id="vocab-status" role="status"></p>';
+  if (notebook) return `${heading}
     <p class="vocab-note">Từ đã lưu được giữ trên trình duyệt này.</p>
     ${savedWords.length?`<button class="primary" data-vocab-saved>Ôn từ đã lưu ${icon('arrow-right')}</button>
-      <ul class="notebook-list">${savedWords.map((word,index)=>`<li>
-        <div><small>Lớp ${word.lesson.grade} · ${escapeHTML(word.lesson.title)}</small>
-          <strong lang="en">${escapeHTML(word.en)}</strong>${wordDetails(word)}<p>${escapeHTML(word.vi)}</p>
-          <p lang="en">${escapeHTML(word.example)}</p></div>
-        <div class="notebook-actions">
-          <button class="icon-btn" data-notebook-audio="${index}" aria-label="Nghe ${escapeHTML(word.en)}">${icon('volume-2')}</button>
-          <button class="icon-btn" data-notebook-remove="${index}" aria-label="Bỏ lưu ${escapeHTML(word.en)}">${icon('bookmark-minus')}</button>
-        </div>
-      </li>`).join('')}</ul>`:'<p class="empty">Sổ tay chưa có từ nào. Bấm «Lưu từ» bên dưới một flashcard để thêm từ bạn muốn ôn.</p>'}
-    <p id="vocab-status" role="status"></p>`;
+      ${renderWordList(savedWords,saved,true)}`:'<p class="empty">Sổ tay chưa có từ nào. Bấm biểu tượng đánh dấu trong danh sách hoặc «Lưu từ» trên flashcard để thêm từ muốn ôn.</p>'}
+    ${status}`;
   const cards=vocabularyCards();
   const word=cards[cardIndex];
-  return `<div class="page-heading"><h1>Từ vựng</h1></div>${tabs}
-    <div class="vocab-controls"><label for="vocab-topic">Chủ đề</label>
+  const controls=`<div class="vocab-controls"><label for="vocab-topic">Chọn Unit</label>
       <select id="vocab-topic">
-        ${vocabularyLessons.map(item=>`<option value="${item.id}" ${vocabularySource===item.id?'selected':''}>${escapeHTML(item.title)}</option>`).join('')}
+        ${vocabularyLessons.map(item=>`<option value="${item.id}" ${vocabularySource===item.id?'selected':''}>${item.unit?`Unit ${item.unit} · `:''}${escapeHTML(item.title)}</option>`).join('')}
         ${savedWords.length?`<option value="saved" ${vocabularySource==='saved'?'selected':''}>Từ đã lưu</option>`:''}
       </select>
-    </div>
+    </div>`;
+  if (list) return `${heading}${controls}
+    <div class="vocab-controls"><strong>${cards.length} từ và cụm từ</strong>
+      <button class="primary" data-vocab-study>Ôn bằng flashcard ${icon('arrow-right')}</button></div>
+    ${renderWordList(cards,saved)}${status}`;
+  return `${heading}${controls}
     ${word?`<div class="flashcard-deck">
       <p class="flashcard-count" aria-live="polite">Thẻ ${cardIndex+1}/${cards.length}</p>
       <button class="flashcard" data-card-flip aria-label="${escapeHTML(cardFlipped?word.vi+'. '+word.example:word.en)}. ${cardFlipped?'Lật về mặt tiếng Anh':'Lật thẻ để xem nghĩa'}">
@@ -713,8 +733,8 @@ app.addEventListener('click',async event=>{
     render();
     document.querySelector(`[data-vocab-view="${vocabularyView}"]`).focus();
   }
-  if ('vocabSaved' in d) {
-    openFlashcards('saved');
+  if ('vocabSaved' in d || 'vocabStudy' in d) {
+    openFlashcards('vocabSaved' in d ? 'saved' : vocabularySource);
     document.querySelector('[data-card-flip]').focus();
   }
   if ('cardFlip' in d || 'cardMove' in d) {
@@ -726,17 +746,16 @@ app.addEventListener('click',async event=>{
     render();
     document.querySelector('[data-card-flip]').focus();
   }
-  if ('cardAudio' in d || 'notebookAudio' in d) {
-    const saved=readNotebook();
-    const word='cardAudio' in d ? vocabularyCards()[cardIndex] : wordBank.filter(item=>saved.has(item.key))[d.notebookAudio];
+  if ('cardAudio' in d || 'wordAudio' in d) {
+    const word='cardAudio' in d ? vocabularyCards()[cardIndex] : wordBank[d.wordAudio];
     speakEnglish(word.en,()=>{
       const status=document.querySelector('#vocab-status');
       if (status) status.textContent='Chưa phát được âm thanh trên trình duyệt này.';
-    });
+    },0.75);
   }
-  if ('cardSave' in d || 'notebookRemove' in d) {
+  if ('cardSave' in d || 'wordSave' in d) {
     const saved=readNotebook();
-    const word='cardSave' in d ? vocabularyCards()[cardIndex] : wordBank.filter(item=>saved.has(item.key))[d.notebookRemove];
+    const word='cardSave' in d ? vocabularyCards()[cardIndex] : wordBank[d.wordSave];
     const wasSaved=saved.has(word.key);
     if (wasSaved) saved.delete(word.key);
     else saved.add(word.key);
@@ -747,7 +766,8 @@ app.addEventListener('click',async event=>{
       cardFlipped=false;
     }
     render();
-    (document.querySelector('[data-card-save]') ?? document.querySelector('[data-vocab-view="notebook"]')).focus();
+    const saveControl='cardSave' in d ? '[data-card-save]' : `[data-word-save="${d.wordSave}"]`;
+    (document.querySelector(saveControl) ?? document.querySelector('[data-word-save], [data-vocab-view][aria-pressed="true"]'))?.focus();
     document.querySelector('#vocab-status').textContent=wasSaved?'Đã bỏ lưu từ.':'Đã thêm từ vào sổ tay.';
   }
   if ('lesson' in d) { lesson=lessons[d.lesson]; studyStep=null; navigate('lesson'); }

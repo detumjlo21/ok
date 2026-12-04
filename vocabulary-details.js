@@ -52,3 +52,131 @@ export const vocabularyDetails = Object.fromEntries(
     return { type:types[type], ipa };
   })])
 );
+
+// Extra study words in Global Success 10 unit order, with original examples.
+const unitWords = [
+  [
+    ['breadwinner','n','ˈbredwɪnə','người kiếm thu nhập chính trong gia đình','My aunt is the main breadwinner in her family.'],
+    ['homemaker','n','ˈhəʊmmeɪkə','người nội trợ','A homemaker often plans meals for the whole family.'],
+    ['household chores','np','ˈhaʊshəʊld tʃɔːz','việc nhà','We divide the household chores into small tasks.'],
+    ['do the laundry','vp','duː ðə ˈlɔːndri','giặt quần áo','I do the laundry on Sunday mornings.'],
+    ['do the heavy lifting','vp','duː ðə ˌhevi ˈlɪftɪŋ','làm việc bê vác nặng','My brother helps do the heavy lifting when we move furniture.'],
+    ['groceries','n','ˈɡrəʊsəriz','thực phẩm và đồ dùng mua ở cửa hàng','Can you help me carry the groceries upstairs?'],
+    ['responsibility','n','rɪˌspɒnsəˈbɪləti','trách nhiệm','Feeding the cat is my responsibility.'],
+    ['grateful','adj','ˈɡreɪtfəl','biết ơn','I am grateful for my parents’ advice.'],
+    ['character','n','ˈkærəktə','tính cách','Keeping promises is part of building good character.'],
+    ['family values','np','ˈfæməli ˈvæljuːz','các giá trị gia đình','Honesty is one of our family values.']
+  ],
+  [
+    ['carbon footprint','np','ˌkɑːbən ˈfʊtprɪnt','lượng khí thải carbon do hoạt động tạo ra','Cycling to school can reduce your carbon footprint.'],
+    ['eco-friendly','adj','ˌiːkəʊ ˈfrendli','thân thiện với môi trường','Our club designed eco-friendly packaging.'],
+    ['sustainable','adj','səˈsteɪnəbəl','bền vững','The school is looking for a sustainable way to save water.'],
+    ['recycle','v','ˌriːˈsaɪkəl','tái chế','We recycle paper from old notebooks.'],
+    ['litter','n','ˈlɪtə','rác vứt bừa bãi','The pupils picked up litter around the playground.'],
+    ['household appliances','np','ˈhaʊshəʊld əˈplaɪənsɪz','thiết bị gia dụng','We unplug some household appliances before a long trip.'],
+    ['renewable energy','np','rɪˌnjuːəbəl ˈenədʒi','năng lượng tái tạo','Wind is a source of renewable energy.'],
+    ['organic','adj','ɔːˈɡænɪk','hữu cơ','My grandparents grow organic vegetables.'],
+    ['emissions','n','ɪˈmɪʃənz','lượng khí thải','More buses could help cut emissions in the city.'],
+    ['public transport','np','ˌpʌblɪk ˈtrænspɔːt','phương tiện giao thông công cộng','I use public transport when it rains.']
+  ],
+  [
+    ['talented','adj','ˈtæləntɪd','có tài năng','A talented pianist opened the concert.'],
+    ['judge','n','dʒʌdʒ','giám khảo','Each judge gave the singer a score.'],
+    ['contestant','n','kənˈtestənt','thí sinh','The youngest contestant played the guitar.'],
+    ['perform','v','pəˈfɔːm','biểu diễn','Our school band will perform on Friday.'],
+    ['competition','n','ˌkɒmpəˈtɪʃən','cuộc thi','Mai entered a singing competition.'],
+    ['eliminate','v','ɪˈlɪmɪneɪt','loại khỏi cuộc thi','The judges eliminate one contestant after each round.'],
+    ['vote','v','vəʊt','bình chọn','You can vote for your favourite performer.'],
+    ['melody','n','ˈmelədi','giai điệu','I can still remember the melody of that song.'],
+    ['concert','n','ˈkɒnsət','buổi hòa nhạc','The students organised a concert in the hall.'],
+    ['stage','n','steɪdʒ','sân khấu','The singer walked slowly onto the stage.']
+  ],
+  [
+    ['voluntary','adj','ˈvɒləntri','tự nguyện','Participation in the clean-up is voluntary.'],
+    ['charity','n','ˈtʃærəti','tổ chức từ thiện','The charity provides meals to older people.'],
+    ['donation','n','dəʊˈneɪʃən','khoản quyên góp','A small donation can buy several notebooks.'],
+    ['disadvantaged','adj','ˌdɪsədˈvɑːntɪdʒd','có hoàn cảnh khó khăn','The club supports disadvantaged children.'],
+    ['remote area','np','rɪˌməʊt ˈeəriə','vùng xa xôi','A team delivered winter clothes to a remote area.'],
+    ['benefit','v','ˈbenɪfɪt','mang lại lợi ích cho','The new reading room will benefit local children.'],
+    ['contribute','v','kənˈtrɪbjuːt','đóng góp','Everyone can contribute an idea to the project.'],
+    ['fundraising event','np','ˈfʌndreɪzɪŋ ɪˈvent','sự kiện gây quỹ','We sold handmade cards at the fundraising event.'],
+    ['take part in','vp','teɪk ˈpɑːt ɪn','tham gia','Would you like to take part in the book drive?'],
+    ['shelter','n','ˈʃeltə','nơi trú ẩn','The shelter gives people a warm place to sleep.']
+  ],
+  [
+    ['invention','n','ɪnˈvenʃən','phát minh','The invention made it easier to store food.'],
+    ['inventor','n','ɪnˈventə','nhà phát minh','The inventor explained how the machine worked.'],
+    ['artificial intelligence','np','ˌɑːtɪfɪʃəl ɪnˈtelɪdʒəns','trí tuệ nhân tạo','Artificial intelligence can help sort images.'],
+    ['robot','n','ˈrəʊbɒt','rô-bốt','The robot can follow a line on the floor.'],
+    ['software','n','ˈsɒftweə','phần mềm','I used free software to edit the recording.'],
+    ['hardware','n','ˈhɑːdweə','phần cứng','A keyboard is a piece of computer hardware.'],
+    ['application','n','ˌæplɪˈkeɪʃən','ứng dụng','This application reminds me to drink water.'],
+    ['laboratory','n','ləˈbɒrətri','phòng thí nghiệm','The students tested the battery in the laboratory.'],
+    ['experiment','n','ɪkˈsperɪmənt','thí nghiệm','In our experiment, sunlight powered a small fan.'],
+    ['convenient','adj','kənˈviːniənt','tiện lợi','A portable charger is convenient on long journeys.']
+  ],
+  [
+    ['gender equality','np','ˈdʒendər iˈkwɒləti','bình đẳng giới','Our class discussed gender equality in sports.'],
+    ['discrimination','n','dɪˌskrɪmɪˈneɪʃən','sự phân biệt đối xử','The law protects workers from discrimination.'],
+    ['equal pay','np','ˌiːkwəl ˈpeɪ','mức lương bình đẳng','The workers called for equal pay for work of equal value.'],
+    ['treat','v','triːt','đối xử','We should treat every applicant fairly.'],
+    ['domestic violence','np','dəˌmestɪk ˈvaɪələns','bạo lực gia đình','The centre supports survivors of domestic violence.'],
+    ['child marriage','np','ˈtʃaɪld ˌmærɪdʒ','tảo hôn','Education can help prevent child marriage.'],
+    ['leadership','n','ˈliːdəʃɪp','khả năng lãnh đạo','The project helped pupils develop leadership skills.'],
+    ['qualified','adj','ˈkwɒlɪfaɪd','đủ năng lực hoặc có bằng cấp phù hợp','Both candidates are qualified for the job.'],
+    ['workforce','n','ˈwɜːkfɔːs','lực lượng lao động','Many graduates will join the workforce this summer.'],
+    ['promote','v','prəˈməʊt','thúc đẩy','The campaign aims to promote fair treatment at work.']
+  ],
+  [
+    ['international organisation','np','ˌɪntəˈnæʃənəl ˌɔːɡənaɪˈzeɪʃən','tổ chức quốc tế','An international organisation funded the training course.'],
+    ['peacekeeping','n','ˈpiːskiːpɪŋ','hoạt động gìn giữ hòa bình','The officer received training in peacekeeping.'],
+    ['economic growth','np','ˌiːkəˈnɒmɪk ɡrəʊθ','tăng trưởng kinh tế','New trade links can support economic growth.'],
+    ['trade','n','treɪd','thương mại','Trade connects local businesses with customers abroad.'],
+    ['representative','n','ˌreprɪˈzentətɪv','người đại diện','A representative from each country attended the meeting.'],
+    ['essential','adj','ɪˈsenʃəl','thiết yếu','Clean water is essential for good health.'],
+    ['technical support','np','ˌteknɪkəl səˈpɔːt','hỗ trợ kỹ thuật','The organisation provided technical support to local schools.'],
+    ['education programme','np','ˌedʒuˈkeɪʃən ˈprəʊɡræm','chương trình giáo dục','The education programme offers free lessons to children.'],
+    ['global issue','np','ˌɡləʊbəl ˈɪʃuː','vấn đề toàn cầu','Climate change is a global issue.'],
+    ['cooperate','v','kəʊˈɒpəreɪt','hợp tác','The two countries cooperate on public health projects.']
+  ],
+  [
+    ['face-to-face learning','np','ˌfeɪs tə ˈfeɪs ˈlɜːnɪŋ','học trực tiếp','Face-to-face learning is useful for group discussions.'],
+    ['access','v','ˈækses','truy cập','Students can access the videos from home.'],
+    ['learning materials','np','ˈlɜːnɪŋ məˈtɪəriəlz','tài liệu học tập','Our teacher uploaded the learning materials yesterday.'],
+    ['assignment','n','əˈsaɪnmənt','bài tập được giao','I finished the assignment before dinner.'],
+    ['submit','v','səbˈmɪt','nộp','Please submit your work by Friday.'],
+    ['feedback','n','ˈfiːdbæk','ý kiến phản hồi','My teacher’s feedback helped me improve my essay.'],
+    ['interaction','n','ˌɪntərˈækʃən','sự tương tác','Pair work increases interaction in class.'],
+    ['flexible','adj','ˈfleksəbəl','linh hoạt','The online course has a flexible schedule.'],
+    ['learning platform','np','ˈlɜːnɪŋ ˈplætfɔːm','nền tảng học tập','We use a learning platform to share our homework.'],
+    ['take notes','vp','teɪk nəʊts','ghi chép','I take notes while listening to a lecture.']
+  ],
+  [
+    ['biodiversity','n','ˌbaɪəʊdaɪˈvɜːsəti','đa dạng sinh học','Wetlands help maintain biodiversity.'],
+    ['deforestation','n','diːˌfɒrɪˈsteɪʃən','nạn phá rừng','Deforestation leaves many animals without shelter.'],
+    ['global warming','np','ˌɡləʊbəl ˈwɔːmɪŋ','sự nóng lên toàn cầu','Global warming can change rainfall patterns.'],
+    ['greenhouse gas','np','ˈɡriːnhaʊs ɡæs','khí nhà kính','Methane is a greenhouse gas.'],
+    ['ecosystem','n','ˈiːkəʊsɪstəm','hệ sinh thái','A pond is a small ecosystem.'],
+    ['conservation','n','ˌkɒnsəˈveɪʃən','sự bảo tồn','The park teaches visitors about wildlife conservation.'],
+    ['extinction','n','ɪkˈstɪŋkʃən','sự tuyệt chủng','Habitat loss can drive a species to extinction.'],
+    ['threaten','v','ˈθretən','đe dọa','Plastic waste can threaten marine life.'],
+    ['raise awareness','vp','reɪz əˈweənəs','nâng cao nhận thức','The posters raise awareness of water pollution.'],
+    ['take action','vp','teɪk ˈækʃən','hành động','Students can take action by reducing food waste.']
+  ],
+  [
+    ['ecotourism','n','ˈiːkəʊtʊərɪzəm','du lịch sinh thái','Ecotourism can bring income to nearby villages.'],
+    ['tourist attraction','np','ˈtʊərɪst əˈtrækʃən','điểm thu hút khách du lịch','The waterfall is a popular tourist attraction.'],
+    ['destination','n','ˌdestɪˈneɪʃən','điểm đến','The island is our final destination.'],
+    ['local community','np','ˌləʊkəl kəˈmjuːnəti','cộng đồng địa phương','The local community runs several homestays.'],
+    ['nature reserve','np','ˈneɪtʃə rɪˌzɜːv','khu bảo tồn thiên nhiên','We saw rare birds in the nature reserve.'],
+    ['wildlife','n','ˈwaɪldlaɪf','động vật hoang dã','Keep a safe distance from wildlife.'],
+    ['souvenir','n','ˌsuːvəˈnɪə','quà lưu niệm','I bought a handmade basket as a souvenir.'],
+    ['responsible tourism','np','rɪˌspɒnsəbəl ˈtʊərɪzəm','du lịch có trách nhiệm','Responsible tourism respects local customs.'],
+    ['environmental impact','np','ɪnˌvaɪrənˈmentəl ˈɪmpækt','tác động đến môi trường','We discussed the environmental impact of the new resort.'],
+    ['respect local customs','vp','rɪˌspekt ˌləʊkəl ˈkʌstəmz','tôn trọng phong tục địa phương','Ask your guide how to respect local customs.']
+  ]
+];
+
+export const extraVocabulary = unitWords.map(unit => unit.map(([en,type,ipa,vi,example]) => ({
+  en, type:types[type], ipa, vi, example
+})));
