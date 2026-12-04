@@ -1,3 +1,4 @@
+import { extraQuizQuestions } from './extra-quiz-questions';
 import { lookupWord } from './reading-dictionary';
 import { semesterOne } from './semester-one';
 import { irregularVerbs } from './irregular-verbs';
@@ -39,7 +40,14 @@ const readLocal = () => {
   catch { return []; }
 };
 const escapeHTML = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const shuffle = values => values.map(value => ({value, sort:Math.random()})).sort((a,b) => a.sort-b.sort).map(item => item.value);
+function shuffle(values) {
+  const result=[...values];
+  for (let i=result.length-1;i>0;i--) {
+    const other=Math.floor(Math.random()*(i+1));
+    [result[i],result[other]]=[result[other],result[i]];
+  }
+  return result;
+}
 const siteName = 'Học tiếng Anh cùng Nữ Thúy Hằng';
 const notebookKey = 'lingo-bloom-notebook';
 const readNotebook = () => {
@@ -450,11 +458,25 @@ function currentQuestion() {
   return game.questions?.[game.order[game.index]] ?? {lesson, itemIndex:game.order[game.index]};
 }
 
+const previousDraws=new Map();
+
+function drawQuestions(item, count, context) {
+  const base=item.exercises ?? grammarQuestions[item.id] ?? [];
+  const pool=Array.from({length:base.length+(extraQuizQuestions[item.id]?.length ?? 0)},(_,index)=>index);
+  if (!pool.length) return shuffle(item.items.map((_,index)=>index)).slice(0,count);
+  const key=context+':'+item.id;
+  const previous=previousDraws.get(key) ?? [];
+  const draw=shuffle(pool.filter(index=>!previous.includes(index))).slice(0,count);
+  if (draw.length<count) draw.push(...shuffle(previous).slice(0,count-draw.length));
+  previousDraws.set(key,draw);
+  return shuffle(draw);
+}
+
 function startReview(questions) {
-  const selectedQuestions=questions ?? [
-    ...tenseLessons.map(item=>({lesson:item,itemIndex:0})),
-    ...shuffle(tenseLessons).slice(0,3).map(item=>({lesson:item,itemIndex:2}))
-  ];
+  const extraTopics=new Set(shuffle(tenseLessons).slice(0,3));
+  const selectedQuestions=questions ?? tenseLessons.flatMap(item=>
+    drawQuestions(item,extraTopics.has(item)?2:1,'review').map(itemIndex=>({lesson:item,itemIndex}))
+  );
   game = {
     mode:'review', index:0, score:0, selected:null, feedback:'', responses:[],
     questions:selectedQuestions, retry:Boolean(questions), order:shuffle(selectedQuestions.map((_,index)=>index))
@@ -464,7 +486,8 @@ function startReview(questions) {
 }
 
 function grammarExercise(item, index) {
-  return item.exercises?.[index] ?? grammarQuestions[item.id]?.[index];
+  const base=item.exercises ?? grammarQuestions[item.id] ?? [];
+  return base[index] ?? extraQuizQuestions[item.id]?.[index-base.length];
 }
 
 function renderPractice() {
@@ -561,7 +584,8 @@ function setChoices() {
 }
 function start(mode) {
   clearInterval(timer);
-  game = {mode, index:0, score:0, order:shuffle([0,1,2,3,4]), selected:null, seconds:30, feedback:'', paired:new Set(), misses:new Set(), left:null};
+  const order=['quiz','sprint'].includes(mode)?drawQuestions(lesson,5,'quiz'):shuffle(lesson.items.map((_,index)=>index));
+  game = {mode, index:0, score:0, order, selected:null, seconds:30, feedback:'', paired:new Set(), misses:new Set(), left:null};
   if (mode==='sentence') setupSentence();
   if (mode==='memory') {
     game.cards=shuffle(lesson.items.flatMap((_,index)=>[{index,side:0},{index,side:1}]));
