@@ -1,10 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
 import 'lucide-static/font/lucide.css';
-import { lessons as allLessons } from './lessons';
+import { lessons as supplementalLessons } from './lessons';
+import { globalSuccess10 } from './global-success-10';
 import { grammarQuestions } from './grammar';
 import { normalizeAnswer, practiceGames, speakEnglish } from './practice-games';
 import './style.css';
 
+const allLessons = [...globalSuccess10, ...supplementalLessons];
 const app = document.querySelector('#app');
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key } = import.meta.env;
 const db = url && key ? createClient(url, key) : null;
@@ -21,7 +23,8 @@ const siteName = 'Học tiếng Anh cùng Nữ Thúy Hằng';
 const grades = Array.from({length:12},(_,index)=>index+1);
 const gradeKey = 'lingo-bloom-grade';
 const savedGrade = Number(localStorage.getItem(gradeKey));
-let grade = grades.includes(savedGrade) ? savedGrade : 1;
+const requestedGrade=Number(new URLSearchParams(location.search).get('lop'));
+let grade=grades.includes(requestedGrade) ? requestedGrade : grades.includes(savedGrade) ? savedGrade : 1;
 let lessons = allLessons.filter(item=>item.grade===grade);
 let page = 'home', lesson = lessons[0], game, session, attempts = readLocal(), timer, syncError = '', authMode = 'login';
 const pendingPrefix = 'lingo-bloom-pending:';
@@ -56,11 +59,46 @@ function lessonCards(play = false) {
   return '<div class="cards">' + lessons.map((l,index) => `
     <button class="lesson-card" ${play?'data-play':'data-lesson'}="${index}">
       <span class="tile ${l.color}">${icon(l.icon)}</span>
-      <span class="lesson-card-copy"><small>${l.topic}</small><strong>${l.title}</strong></span>
+      <span class="lesson-card-copy"><small>${l.topic}</small><strong>${l.unit?'Unit '+l.unit+' · ':''}${l.title}</strong></span>
       ${icon('arrow-right')}
     </button>`).join('') + '</div>';
 }
 const reviewId = gradeNumber => 'review-'+gradeNumber;
+
+const textbookReviews = [
+  {first:1,last:3}, {first:4,last:5}, {first:6,last:8}, {first:9,last:10}
+].map(({first,last},index)=>({
+  first,last,id:`gs10-review-${index+1}`,title:`Review ${index+1}`
+}));
+
+function textbookPath() {
+  const nextUnit=globalSuccess10.find(item=>!attempts.some(attempt=>attempt.lesson_id===item.id && attempt.mode==='quiz'));
+  return `<section aria-labelledby="textbook-title" class="textbook-path">
+    <div class="section-heading"><h2 id="textbook-title">Tiếng Anh 10 · Global Success</h2></div>
+    <p>Bài luyện bổ trợ theo mục lục sách Kết nối tri thức với cuộc sống.</p>
+    ${[1,2].map(term=>`<section class="textbook-term"><h3>Học kỳ ${term}</h3>
+      ${globalSuccess10.slice((term-1)*5,term*5).map(item=>{
+        const index=lessons.indexOf(item);
+        const results=attempts.filter(attempt=>attempt.lesson_id===item.id);
+        const practised=results.some(attempt=>attempt.mode!=='quiz');
+        const checked=results.some(attempt=>attempt.mode==='quiz');
+        const review=textbookReviews.find(entry=>entry.last===item.unit);
+        return `<article class="textbook-unit">
+          <div class="unit-heading"><div><small>Unit ${item.unit}</small><h4 lang="en">${item.title}</h4><p>${item.translation} · ${item.target}</p></div>
+            ${item===nextUnit?'<span class="unit-next">Nên học tiếp</span>':''}</div>
+          <ol class="unit-steps">
+            <li><button data-lesson="${index}"><span class="unit-node">${icon('book-open')}</span><span>Học</span></button></li>
+            <li><button data-unit-games="${index}"><span class="unit-node ${practised?'completed':''}">${icon(practised?'check':'gamepad-2')}</span><span>Chơi${practised?' · Đã luyện':''}</span></button></li>
+            <li><button data-unit-quiz="${index}"><span class="unit-node ${checked?'completed':''}">${icon(checked?'check':'clipboard-check')}</span><span>Kiểm tra${checked?' · Đã làm':''}</span></button></li>
+          </ol>
+        </article>${review?`<button class="lesson-card textbook-review" data-review="${review.id}">
+          <span class="tile lilac">${icon(attempts.some(row=>row.lesson_id===review.id)?'check':'trophy')}</span><span class="lesson-card-copy"><small>Unit ${review.first}–${review.last}</small><strong>${review.title} · Ôn tập</strong></span>${icon('arrow-right')}</button>`:''}`;
+      }).join('')}</section>`).join('')}
+    <button class="lesson-card textbook-review" data-review><span class="tile mint">${icon('trophy')}</span><span class="lesson-card-copy"><small>10 Unit</small><strong>Ôn tập cuối lớp</strong></span>${icon('arrow-right')}</button>
+    <details class="supplemental"><summary>Bài bổ trợ trước đây</summary>
+    ${lessons.map((item,index)=>item.unit?'':`<button class="text-btn" data-lesson="${index}">${item.title}</button>`).join('')}</details>
+  </section>`;
+}
 
 function learningPath() {
   const steps = [...lessons.map((item,index)=>({
@@ -91,14 +129,15 @@ function learningPath() {
 function historyEntry(attempt) {
   const item = allLessons.find(item=>item.id===attempt.lesson_id);
   const isReview = attempt.mode==='review';
-  const gradeNumber = isReview ? Number(attempt.lesson_id.slice(7)) : item?.grade;
-  const title = isReview ? modes.review : item?.title || 'Bài luyện tập';
+  const textbookReview=textbookReviews.find(review=>review.id===attempt.lesson_id);
+  const gradeNumber = textbookReview ? 10 : isReview ? Number(attempt.lesson_id.slice(7)) : item?.grade;
+  const title = textbookReview?.title ?? (isReview ? modes.review : item?.title || 'Bài luyện tập');
   const detail = isReview ? '' : (modes[attempt.mode] || modes.quiz)+' · ';
   return `<article><span class="tile mint">${icon('check')}</span><div><strong>${title}</strong><small>${gradeNumber?'Lớp '+gradeNumber+' · ':''}${detail}${new Date(attempt.completed_at).toLocaleDateString('vi-VN')}</small></div><b>${attempt.score}/${attempt.total}</b></article>`;
 }
-function modeCards() {
+function modeCards(unit = false) {
   return `<div class="game-cards">${Object.entries(practiceGames).map(([mode,item])=>`
-    <button class="mode-card" data-pick="${mode}">
+    <button class="mode-card" ${unit?'data-start':'data-pick'}="${mode}">
       <span class="tile ${item.color}">${icon(item.icon)}</span>
       <span><strong>${item.title}</strong><small>${item.description}</small></span>
       ${icon('arrow-right')}
@@ -106,7 +145,7 @@ function modeCards() {
 }
 function render() {
   const {streak,xp,done} = stats();
-  const active = {lesson:'home',game:game?.mode==='review'?'home':'games',result:game?.mode==='review'?'home':'games',pick:'games'}[page] || page;
+  const active = {lesson:'home','unit-games':'home',game:game?.mode==='review'?'home':'games',result:game?.mode==='review'?'home':'games',pick:'games'}[page] || page;
   app.innerHTML = `<header class="topbar"><div class="topbar-inner">
     <button class="brand" data-page="home"><span>${icon('book-open')}</span><strong>${siteName}</strong></button>
     <nav aria-label="Điều hướng chính">${nav.map(([id,i,label])=>`<button class="${active===id?'active':''}" ${active===id?'aria-current="page"':''} data-page="${id}">${icon(i)}<span>${label}</span></button>`).join('')}</nav>
@@ -125,10 +164,11 @@ function content({streak,xp,done}) {
   if (page==='home') return `<div class="page-heading lesson-heading">
     <div><h1>Bài học lớp ${grade}</h1>${gradePicker()}</div>
     <img class="rabbit-mascot" src="/rabbit-nth.webp" width="800" height="600" fetchpriority="high" alt="Chú thỏ đeo kính đọc sách, bên cạnh bong bóng chữ nth">
-  </div>${learningPath()}`;
+  </div>${grade===10?textbookPath():learningPath()}`;
+  if (page==='unit-games') return `<button class="text-btn back" data-page="home">${icon('arrow-left')} Lộ trình</button><div class="intro"><h1>Trò chơi · Unit ${lesson.unit}</h1><p>${lesson.title}</p></div>${modeCards(true)}`;
   if (page==='games') return `<div class="page-heading"><h1>Trò chơi</h1></div>${modeCards()}`;
   if (page==='pick') return `<button class="text-btn back" data-page="games">${icon('arrow-left')} Trò chơi</button><div class="page-heading"><h1>${modes[game.mode]}</h1>${gradePicker()}</div>${lessonCards(true)}`;
-  if (page==='lesson') return `<button class="text-btn back" data-page="home">${icon('arrow-left')} Lớp ${grade}</button><div class="intro"><h1>${lesson.title}</h1><p>${lesson.description}</p></div>
+  if (page==='lesson') return `<button class="text-btn back" data-page="home">${icon('arrow-left')} Lớp ${grade}</button><div class="intro"><h1>${lesson.unit?'Unit '+lesson.unit+' · ':''}${lesson.title}</h1>${lesson.target?`<p><strong>${lesson.target}</strong></p>`:''}<p>${lesson.description}</p></div>
   <div class="words">${lesson.items.map(([en,vi,example],i)=>`<article><button class="icon-btn" data-speak="${i}" aria-label="Nghe ${escapeHTML(en)}">${icon('volume-2')}</button><div><strong lang="en">${en}</strong><small>${vi}</small></div><p lang="en">${example}</p></article>`).join('')}</div>
   <p id="speech-status" role="status"></p><div class="actions"><button class="primary" data-start="quiz">Làm bài kiểm tra ${icon('arrow-right')}</button>${Object.entries(practiceGames).map(([mode,item])=>`<button class="outline" data-start="${mode}">${icon(item.icon)} ${item.title}</button>`).join('')}</div>`;
   if (page==='game') return renderGame();
@@ -148,14 +188,14 @@ function renderResult() {
   }).join('') : '';
   return `<article class="panel result">
     <span class="tile mint">${icon('trophy')}</span><h1>${game.expired?'Hết giờ!':'Hoàn thành!'}</h1>
-    <p>${review?`${game.retry?'Luyện lại câu sai':modes.review} · Lớp ${grade}`:`${lesson.title} · ${modes[game.mode]}`}</p>
+    <p>${review?`${game.retry?'Luyện lại câu sai':game.review?.title ?? modes.review} · Lớp ${grade}`:`${lesson.title} · ${modes[game.mode]}`}</p>
     <div class="score">${game.score}/${game.order.length}</div>
     ${totals?`<ul class="review-totals" aria-label="Điểm theo chủ đề">${totals}</ul>`:''}
     ${game.retry?'':`<p>Bạn nhận được <strong>+${game.score*10} XP</strong>.</p>`}
     <p id="save-status" role="status">${game.saveStatus || ''}</p>
     <div class="actions">
       ${wrong?`<button class="primary" data-retry>Làm lại câu sai (${wrong})</button>`:''}
-      ${review?'<button class="outline" data-review>Làm lại bài ôn tập</button>':`<button class="primary" data-start="${game.mode}">Chơi lại</button>`}
+      ${review?`<button class="outline" data-review="${game.review?.id ?? ''}">Làm lại bài ôn tập</button>`:`<button class="primary" data-start="${game.mode}">Chơi lại</button>`}
       <button class="outline" data-page="home">Về lộ trình</button><button class="outline" data-page="progress">Xem tiến độ</button>
     </div>
   </article>`;
@@ -165,13 +205,29 @@ function currentQuestion() {
   return game.questions?.[game.order[game.index]] ?? {lesson, itemIndex:game.order[game.index]};
 }
 
-function startReview(questions = lessons.flatMap(item=>item.items.map((_,itemIndex)=>({lesson:item,itemIndex}))), retry = false) {
+function reviewQuestions(review) {
+  if (grade===10 && !review) return globalSuccess10.map((item,index)=>({
+    lesson:item, itemIndex:index%2===0?Math.floor(Math.random()*2):2+Math.floor(Math.random()*3)
+  }));
+  const sources=review?globalSuccess10.slice(review.first-1,review.last):lessons;
+  // Keep every Unit represented when drawing ten questions across three Units.
+  const pools=sources.map(item=>shuffle(item.items.map((_,itemIndex)=>({lesson:item,itemIndex}))));
+  return pools[0].flatMap((_,index)=>pools.map(pool=>pool[index])).slice(0,10);
+}
+
+function startReview(review, questions) {
+  const selectedQuestions=questions ?? reviewQuestions(review);
   game = {
-    mode:'review', index:0, score:0, selected:null, feedback:'', responses:[], questions, retry,
-    order:shuffle(questions.map((_,index)=>index))
+    mode:'review', index:0, score:0, selected:null, feedback:'', responses:[],
+    review, questions:selectedQuestions, retry:Boolean(questions),
+    order:shuffle(selectedQuestions.map((_,index)=>index))
   };
   setChoices();
   navigate('game');
+}
+
+function grammarExercise(item, index) {
+  return item.exercises?.[index] ?? grammarQuestions[item.id]?.[index];
 }
 
 function renderPractice() {
@@ -234,7 +290,7 @@ function renderGame() {
   const {mode, order, index, score, selected, choices, paired, left, seconds, feedback} = game;
   const matching = mode === 'match';
   const {lesson:source,itemIndex:current} = currentQuestion();
-  const exercise = grammarQuestions[source.id]?.[current];
+  const exercise = grammarExercise(source,current);
   const question = exercise?.prompt ?? source.items[current][0];
   const answerOptions = exercise?.answers ?? source.items.map(item=>item[1]);
   const correctAnswer = exercise ? 0 : current;
@@ -248,7 +304,7 @@ function renderGame() {
 }
 function setChoices() {
   const {lesson:source,itemIndex:answer} = currentQuestion();
-  if (grammarQuestions[source.id]) { game.choices = shuffle([0,1,2,3]); return; }
+  if (grammarExercise(source,answer)) { game.choices = shuffle([0,1,2,3]); return; }
   game.choices = shuffle([answer,...shuffle([0,1,2,3,4].filter(i=>i!==answer)).slice(0,3)]);
 }
 function start(mode) {
@@ -293,7 +349,7 @@ async function finish(expired=false) {
   game.expired=expired;
   const completed=game;
   if (game.retry) { navigate('result'); return; }
-  const row={id:crypto.randomUUID(),lesson_id:game.mode==='review'?reviewId(grade):lesson.id,
+  const row={id:crypto.randomUUID(),lesson_id:game.mode==='review'?(game.review?.id ?? reviewId(grade)):lesson.id,
     mode:game.mode,score:game.score,total:game.order.length,completed_at:new Date().toISOString()};
   game.saveStatus=session?'Đang lưu kết quả…':'Đã lưu trên trình duyệt này.';
   if (!session) {
@@ -318,6 +374,11 @@ app.addEventListener('change', event=>{
   const selected=Number(event.target.value);
   if (!grades.includes(selected)) return;
   grade=selected;
+  const address=new URL(location.href);
+  if (address.searchParams.has('lop')) {
+    address.searchParams.set('lop',String(grade));
+    history.replaceState(null,'',address);
+  }
   localStorage.setItem(gradeKey,String(grade));
   lessons=allLessons.filter(item=>item.grade===grade);
   lesson=lessons[0];
@@ -333,8 +394,10 @@ app.addEventListener('click',async event=>{
   if (d.pick) { page='pick'; game={mode:d.pick}; render(); window.scrollTo(0,0); }
   if ('play' in d) { lesson=lessons[d.play]; start(game.mode); }
   if (d.start) start(d.start);
-  if ('review' in d) startReview();
-  if ('retry' in d) startReview(game.responses.filter(response=>!response.correct).map(response=>response.question),true);
+  if ('unitGames' in d) { lesson=lessons[d.unitGames]; navigate('unit-games'); }
+  if ('unitQuiz' in d) { lesson=lessons[d.unitQuiz]; start('quiz'); }
+  if ('review' in d) startReview(textbookReviews.find(review=>review.id===d.review));
+  if ('retry' in d) startReview(game.review,game.responses.filter(response=>!response.correct).map(response=>response.question));
   if ('speak' in d) speakEnglish(lesson.items[d.speak][0],()=>{
     const status=document.querySelector('#speech-status');
     if (status) status.textContent='Chưa phát được âm thanh trên trình duyệt này.';
@@ -384,7 +447,7 @@ app.addEventListener('click',async event=>{
     game.selected=Number(d.answer);
     const question=currentQuestion();
     const {lesson:source,itemIndex:current}=question;
-    const exercise=grammarQuestions[source.id]?.[current];
+    const exercise=grammarExercise(source,current);
     const correct=game.selected===(exercise ? 0 : current);
     game.score+=Number(correct);
     if (game.mode==='review') game.responses.push({question,correct});
