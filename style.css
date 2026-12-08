@@ -245,3 +245,35 @@ main{max-width:1000px;margin:auto;padding:32px 34px 55px}h1,h2,h3,p{margin:0}p{l
 .progress-stars{position:absolute;right:9px;top:50%;transform:translateY(-50%);color:#b54b6d;font-size:14px}
 .progress-percent{position:absolute;inset:0;display:grid;place-items:center;color:#763249;font-size:18px;font-weight:800;line-height:1}
 .progress-percent-light{color:#fff;clip-path:inset(0 calc(100% - var(--completion)) 0 0)}
+
+.vocab-practice .game-meta{margin-bottom:12px}
+.vocab-question-card{
+  display:grid;place-items:center;position:relative;isolation:isolate;
+  min-height:164px;padding:22px 118px;margin-bottom:16px;border:1px solid #edbcc8;
+  border-radius:18px;background:linear-gradient(135deg,#fff5f7,#fbd5df);
+  text-align:center;
+}
+.vocab-question-card.is-review{
+  background:linear-gradient(135deg,#faf5ff,#eaddf8);border-color:#d8c2ed;
+}
+.vocab-question-copy{min-width:0;width:100%}
+.vocab-question-card h2{
+  margin:0;font-size:clamp(1.5rem,4vw,2.65rem);line-height:1.18;
+  overflow-wrap:anywhere;text-wrap:balance;
+}
+.vocab-question-card .prompt{margin-bottom:8px}
+.vocab-review-label{
+  display:inline-block;margin-bottom:9px;padding:4px 10px;border-radius:99px;
+  background:#f9f3ff;color:#693e84;font-size:.82rem;font-weight:700;
+}
+.vocab-question-rabbit{
+  position:absolute;right:12px;bottom:7px;width:96px;height:auto;z-index:-1;
+}
+.vocab-practice .choice{min-width:0;min-height:52px}
+.vocab-practice .vocab-feedback-correct{background:#eef8f1;border-left-color:#237346}
+.vocab-practice .vocab-feedback-wrong{background:#fff2f1;border-left-color:#b93841}
+@media(max-width:600px){
+  .vocab-practice .answers{grid-template-columns:1fr}
+  .vocab-question-card{min-height:138px;padding:18px 64px 18px 12px}
+  .vocab-question-rabbit{width:56px;right:4px;bottom:7px}
+}

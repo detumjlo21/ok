@@ -360,21 +360,31 @@ function renderVocabularyPractice() {
   const {word,reverse}=practice.queue[0];
   const {selected,correct,options}=practice;
   const wrong=selected!==null && selected!==correct;
-  return `${back}<div class="intro"><h1>${practice.review?'Ôn lại từ sai':'Luyện từ vựng'}</h1></div>
-    <article class="panel game-panel">
+  const escapedWord=word.en.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const exampleParts=word.example.split(new RegExp(`(\\b${escapedWord}\\b)`,'gi'));
+  const example=exampleParts.map((part,index)=>index%2?`<strong>${escapeHTML(part)}</strong>`:escapeHTML(part)).join('');
+  return `${back}<div class="intro"><h1>Luyện từ vựng</h1></div>
+    <article class="panel game-panel vocab-practice">
       <div class="game-meta"><span>Đã trả lời đúng ${practice.mastered}/${practice.total} từ</span></div>
-      <p class="prompt">${reverse?'Chọn từ tiếng Anh phù hợp với nghĩa sau.':'Chọn nghĩa tiếng Việt của từ sau.'}</p>
-      <h2 data-vocab-question tabindex="-1" lang="${reverse?'vi':'en'}">${escapeHTML(word[reverse?'vi':'en'])}</h2>
+      <div class="vocab-question-card ${practice.review?'is-review':''}">
+        <div class="vocab-question-copy">
+          ${practice.review?'<p class="vocab-review-label">Ôn từ vừa sai</p>':''}
+          <p class="prompt">${reverse?'Chọn từ tiếng Anh phù hợp với nghĩa sau.':'Chọn nghĩa tiếng Việt của từ sau.'}</p>
+          <h2 data-vocab-question tabindex="-1" lang="${reverse?'vi':'en'}">${escapeHTML(word[reverse?'vi':'en'])}</h2>
+        </div>
+        <img class="vocab-question-rabbit" src="/rabbit.webp" width="384" height="384" alt="">
+      </div>
       <div class="answers">${options.map((text,index)=>renderAnswer(text,index,index,correct,selected,'data-vocab-answer')).join('')}</div>
-      ${selected!==null?`<div class="quiz-feedback with-reason" role="status">
+      ${selected!==null?`<div class="quiz-feedback with-reason ${wrong?'vocab-feedback-wrong':'vocab-feedback-correct'}" role="status">
         <p><strong>${wrong?'× Chưa đúng':'✓ Chính xác'}</strong></p>
         <p><strong lang="en">${escapeHTML(word.en)}</strong> · ${escapeHTML(word.vi)}</p>
-        <p lang="en">${escapeHTML(word.example)}</p>
+        <p lang="en">${example}</p>
         ${wrong?'<p>Từ này sẽ xuất hiện lại với dạng câu hỏi khác.</p>':''}
       </div>
       <button class="primary" data-vocab-next>${practice.queue.length>1?'Câu tiếp theo':practice.retries.length?'Ôn lại câu sai':'Xem kết quả'}</button>`:''}
     </article>`;
 }
+
 
 function openFlashcards(source) {
   vocabularyView='cards';
